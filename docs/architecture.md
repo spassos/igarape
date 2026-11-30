@@ -22,10 +22,10 @@ verified. For usage, see the [README](../README.md); for contribution rules, see
 ### CLI flow
 
 `igarape new` is a thin wrapper around Copier. It derives the project slug from the directory
-name, validates it as a Python package name, validates every `--mcp NAME=URL` (HTTPS, no
-credentials, query or fragment, unique names) and refuses an existing destination. It renders into
-a temporary directory next to the destination and only moves the result into place once
-every step succeeded, so a failed run leaves no partial project behind.
+name, validates it as a Python package name, validates every `--owner` handle and every
+`--mcp NAME=URL` (HTTPS, no credentials, query or fragment, unique names) and refuses an existing
+destination. It renders into a temporary directory next to the destination and only moves the
+result into place once every step succeeded, so a failed run leaves no partial project behind.
 
 ```mermaid
 sequenceDiagram
@@ -98,12 +98,29 @@ The generated `.copier-answers.yml` records the answers and the template commit.
 `uvx copier update` in a generated project re-renders the template at a newer revision and
 merges the changes with local edits.
 
+`igarape update` changes the profile instead: it calls Copier's `run_update` with the passed
+answers (`--postgres`, `--redis`, `--broker`, `--agent`, `--mcp`), keeps the recorded template
+revision unless `--ref` is given, writes conflicts inline, removes the symlinks Copier leaves for
+an unselected agent, runs `uv lock` and commits nothing. It requires a clean Git working tree.
+
 ## The generated service
 
 A hexagonal FastAPI service. import-linter enforces the layer order
 `entrypoints → adapters → application → domain` and forbids frameworks (`fastapi`, `pydantic`,
 `httpx`, `structlog`, and `sqlalchemy`, `redis` or `faststream` when enabled) in `domain` and
 `application`. `container.py` is the only place that chooses adapters.
+
+Each contract is named after the ADR it implements (`ADR 0002: ...`) and that ADR declares
+`**Enforced by:** import-linter`. A generated unit test fails when a contract cites no ADR, a
+missing one, one that is not `Accepted` or one without that declaration, when an accepted ADR
+enforced that way has no contract, and when ADR numbers repeat or a status is not one of
+`Proposed`, `Accepted`, `Superseded`, `Deprecated`. An accepted ADR is superseded by a new one,
+never edited. The test checks the link between contracts and ADRs, not the contract content:
+deleting one of an ADR's contracts or weakening `forbidden_modules` under the same name passes it,
+so CODEOWNERS on `pyproject.toml` is the control for that. With `--owner`, `.github/CODEOWNERS`
+assigns ADRs, `pyproject.toml`, `AGENTS.md`, the skills, the selected agents' configuration and
+the workflows to the architecture owners; it only blocks merges if the repository requires Code
+Owner review, and it means release-please and Dependabot PRs need their review too.
 
 ```mermaid
 flowchart TB
@@ -155,7 +172,7 @@ flowchart LR
   EV["pull_request or<br/>push to main"] --> RENDER
   subgraph RENDER["render"]
     direction TB
-    R1["ruff check + format"] --> R2["pytest: 6 scenarios,<br/>adapters, CLI, delivery policy"]
+    R1["ruff check + format"] --> R2["pytest: 7 scenarios,<br/>adapters, CLI, delivery policy"]
     R2 --> R3["pytest -m smoke:<br/>wheel, generate, call the API"]
     R3 --> R4["zizmor on generated<br/>and own workflows"]
   end
@@ -167,7 +184,8 @@ flowchart LR
 `main`: it keeps a release PR that bumps `pyproject.toml`, `uv.lock` and the manifest from
 Conventional Commits and adds the entry to `CHANGELOG.md`. Merging that PR creates the `vX.Y.Z` tag
 and GitHub release; the same run then builds and checks the distributions, generates a service from
-the release wheel and runs its unit tests, and publishes the same artifacts with PyPI trusted
+the release wheel and runs its unit tests, attests their build provenance and uploads them with the
+provenance bundle to the GitHub release, and publishes the same artifacts with PyPI trusted
 publishing (OIDC). Publishing stays in that workflow because a release created with `GITHUB_TOKEN`
 triggers no other workflow. A manual run on `main` rebuilds and publishes the current version.
 [`scorecard.yml`](../.github/workflows/scorecard.yml) publishes OpenSSF Scorecard results weekly

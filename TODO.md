@@ -18,22 +18,17 @@ high-level milestones; this file has the details. Remove an item when its PR mer
 Make the decisions behind the checks explicit, persistent and independently governed, also for
 existing repositories.
 
-- [ ] Traceability: every import-linter contract, and any test or CI gate tied to a decision, cites
-  the ADR it implements. A check fails when an Accepted ADR has no enforcement or a rule points to a
-  Superseded ADR.
-- [ ] Ownership: generate a `CODEOWNERS` entry for `docs/adr/` and the `[tool.importlinter]`
-  configuration, so changing a constraint needs the architecture owners' approval. A revision is a
-  new ADR that supersedes the old one.
-- [ ] Brownfield adoption: record an existing repository's current architecture as ADRs, baseline
-  today's violations (import-linter `ignore_imports`) and ratchet, so new code cannot add violations
-  and the baseline only shrinks.
+- [ ] Traceability beyond import-linter: tests and CI gates tied to a decision (e.g. ADR 0003
+  authentication, ADR 0004 testing strategy) cite their ADR too. Import-linter contracts already do,
+  checked by the generated `tests/unit/test_architecture_decisions.py`.
+- [ ] Brownfield adoption: implement `igarape adopt` following the phases in
+  [`docs/design/brownfield-adoption.md`](docs/design/brownfield-adoption.md) (layout-neutral
+  guidance, Proposed ADRs from the import graph, baseline-and-ratchet of existing violations).
 
 ## Template and CLI
 
-- [ ] `igarape update --postgres` (and `--redis`, `--broker`): switch a generated project's profile
-  through `copier update`, with an `AGENTS.md` rule telling agents to use it instead of editing by
-  hand. Document what happens when generated files were changed (merge conflicts).
-- [ ] `make agents-check`: fail when one agent's files diverge from the shared sources.
+- [ ] `igarape update --owner`: change the architecture owners of an existing project (today only
+  `igarape new --owner` sets them).
 - [ ] Event consumers: a dead-letter topic's maximum message size must be at least the source
   topic's, because the rejection header makes the message larger (found in the customers example).
 
@@ -41,8 +36,9 @@ existing repositories.
 
 Current score: https://scorecard.dev/viewer/?uri=github.com/spassos/igarape
 
-- [ ] Token-Permissions: move `contents: write` in `publish-pypi.yml` to the narrowest scope possible.
-- [ ] Signed-Releases: sign or attest the release artifacts (wheel and sdist).
+- [ ] Confirm on the next release that the `attest` and `release-assets` jobs upload the wheel, sdist
+  and `igarape.intoto.jsonl` to the GitHub release, and that Scorecard's Token-Permissions and
+  Signed-Releases checks improve.
 - [ ] Fuzzing: fuzz the CLI's input validation (for example `--mcp` parsing) if Atheris supports the
   Python versions in use.
 - [ ] CII-Best-Practices: register for the OpenSSF Best Practices badge.

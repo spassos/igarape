@@ -5,7 +5,7 @@ description = "Generate Python services with an agentic SDLC for Codex, Claude C
 readme = "README.pypi.md"
 license = "MIT"
 requires-python = ">=3.12"
-dependencies = ["copier>=9.4,<10", "uv"]
+dependencies = ["copier>=9.8,<10", "uv"]
 
 [project.urls]
 Repository = "https://github.com/spassos/igarape"

@@ -1,0 +1,35 @@
+# Decisões de arquitetura: mudanças nestes caminhos exigem aprovação dos donos da arquitetura.
+{%- set owners = architecture_owners | join(' ') %}
+/docs/adr/ {{ owners }}
+/pyproject.toml {{ owners }}
+/tests/unit/test_architecture_decisions.py {{ owners }}
+/scripts/agents_check.py {{ owners }}
+/AGENTS.md {{ owners }}
+/.agents/ {{ owners }}
+/.github/workflows/ {{ owners }}
+/.github/review-prompt.md {{ owners }}
+/.github/CODEOWNERS {{ owners }}
+{%- if 'claude' in agents %}
+/CLAUDE.md {{ owners }}
+/.claude/ {{ owners }}
+{%- if mcp_servers %}
+/.mcp.json {{ owners }}
+{%- endif %}
+{%- endif %}
+{%- if 'codex' in agents %}
+/.codex/ {{ owners }}
+{%- endif %}
+{%- if 'copilot' in agents %}
+/.github/agents/ {{ owners }}
+/.github/copilot-instructions.md {{ owners }}
+{%- if mcp_servers %}
+/.github/mcp.json {{ owners }}
+/.vscode/ {{ owners }}
+{%- endif %}
+{%- endif %}
+{%- if 'opencode' in agents %}
+/.opencode/ {{ owners }}
+{%- if mcp_servers %}
+/opencode.json {{ owners }}
+{%- endif %}
+{%- endif %}

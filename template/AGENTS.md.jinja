@@ -12,7 +12,8 @@ Read this file before every task. Details live in `docs/`; do not duplicate them
 | Install dependencies and Git hooks | `make setup` |
 | Fast loop (no Docker): unit, property, API, security, contract | `make test-unit` |
 | Auto-fix style | `make fmt` |
-| **Definition of Done gate** | `make check` (lint, mypy strict, import-linter, pip-audit, full tests + coverage ≥ {{ coverage_threshold }}%) |
+| Check that the agents' role files{% if 'claude' in agents %} and skill links{% endif %} still agree | `make agents-check` |
+| **Definition of Done gate** | `make check` (lint, mypy strict, import-linter, agents-check, pip-audit, full tests + coverage ≥ {{ coverage_threshold }}%) |
 | Local bearer token (local/test only) | `make token sub=alice scopes="items:read items:write"` |
 | Run API locally (long-running: start it in the background, stop it when done; tests do not need it) | `make dev`{% if use_postgres or use_redis or event_broker != 'none' %} (infrastructure in Docker, API on the host; `DOCKER=0` uses the URLs in `.env`){% else %} (in memory, without Docker){% endif %} |
 {%- if event_broker != 'none' %}
@@ -66,6 +67,12 @@ container.py is the ONLY place that chooses adapters (composition root)
 - New external dependency = new **port** (Protocol) in `application/ports.py` + adapter + in-memory fake + integration test. See `{{ skill('integrate') }}`.
 - Transport schemas (pydantic) live in `entrypoints/`; domain models are dataclasses.
 
+### Architecture decisions
+
+- Each import-linter contract in `pyproject.toml` is named `ADR NNNN: ...` after the ADR that justifies it, and an ADR enforced that way says `**Enforced by:** import-linter` (checked by `tests/unit/test_architecture_decisions.py`).
+- Never edit an Accepted ADR to change its decision: write a new ADR that supersedes it. Never change or remove a contract without the ADR that justifies it.
+- You may propose an ADR (status `Proposed`); only a human accepts it.{% if architecture_owners %} Architecture owners ({{ architecture_owners | join(', ') }}) review changes to the ADRs, `pyproject.toml`, `AGENTS.md`, the skills, the agent configuration and the workflows through `.github/CODEOWNERS`.{% endif %}
+
 ## Conventions (full list: `docs/conventions.md`)
 
 - Clean code: small functions (complexity ≤ 8), intention-revealing names, no comments that restate code, no dead code.
@@ -91,6 +98,7 @@ container.py is the ONLY place that chooses adapters (composition root)
 ## Guardrails
 
 - Do not disable, skip or weaken tests, lint rules, coverage or security checks (including auth dependencies and Schemathesis checks) to get green. Fix the cause.
+- To add or remove PostgreSQL, Redis or a broker, or to change the configured agents, do not edit the generated files by hand: commit your work, run `uvx igarape update --postgres` (or `--no-postgres`, `--redis`, `--broker kafka|rabbit|none`, `--agent NAME`; `--agent` replaces the whole agent set, so repeat it for each agent to keep), resolve any `<<<<<<<` conflicts it reports, then run `make check`.
 - Do not add a dependency without checking it is maintained, licensed compatibly, and `make audit` stays clean.
 - Do not touch `.github/workflows/` or `scripts/deploy.sh` unless the task explicitly includes them.
 - Ask a human when requirements are ambiguous, a migration is destructive, or a public contract (API/event) changes incompatibly.
