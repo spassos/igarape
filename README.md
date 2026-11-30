@@ -178,6 +178,7 @@ publishing (OIDC) only after the release wheel generates and tests a service. Se
 ```bash
 igarape new inventory --postgres --redis --broker rabbit
 igarape new ai-service --agent claude --agent copilot --mcp docs=https://example.com/mcp
+igarape update --postgres        # inside a generated project (clean Git tree)
 igarape --help
 ```
 
@@ -195,6 +196,13 @@ igarape --help
 Install it for repeated use with `uv tool install igarape`.
 Generated projects record their template revision in `.copier-answers.yml`; run
 `uvx copier update` inside one to bring later template improvements.
+
+To change a generated project's profile later, run `igarape update` inside it with
+`--postgres/--no-postgres`, `--redis/--no-redis`, `--broker`, `--agent` or `--mcp`; `--agent` and
+`--mcp` replace the whole set. Only the options you pass change, and the recorded template revision
+is kept (`--ref REV` upgrades it). It needs a clean Git tree, re-renders the template with Copier,
+writes conflicts inline (`<<<<<<<`), runs `uv lock`, lists the changed, deleted and conflicted
+files, and commits nothing.
 
 ## Roadmap
 
