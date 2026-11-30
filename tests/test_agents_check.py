@@ -128,3 +128,28 @@ def test_fails_when_a_skill_link_points_elsewhere(project: Path) -> None:
     link.unlink()
     link.symlink_to("../../.agents/skills/plan")
     assert ".claude/skills/ship points to ../../.agents/skills/plan" in run(project).stderr
+
+
+def test_shows_where_the_text_differs_when_one_is_a_prefix_of_the_other(project: Path) -> None:
+    path = project / ROLE_FILES["opencode"]
+    path.write_text(path.read_text().rstrip("\n") + "\nAPPENDED-AT-THE-END\n")
+    line = next(x for x in run(project).stderr.splitlines() if " differs from " in x)
+    ours, theirs = line.split(" vs ")
+    assert "APPENDED-AT-THE-END" in ours
+    assert "APPENDED-AT-THE-END" not in theirs
+    assert "production code." in theirs
+
+
+def test_ignores_dotfiles_and_plain_files_among_skills(project: Path) -> None:
+    (project / ".agents/skills/.DS_Store").write_text("x")
+    (project / ".agents/skills/NOTES.txt").write_text("x")
+    (project / ".claude/skills/.DS_Store").write_text("x")
+    assert run(project).returncode == 0
+
+
+def test_an_unreadable_role_is_not_also_reported_missing(project: Path) -> None:
+    (project / ROLE_FILES["codex"]).write_text("name = 'architect'\n")
+    stderr = run(project).stderr
+    assert "cannot read the instructions" in stderr
+    assert "is missing" not in stderr
+    assert "1 problem(s)" in stderr

@@ -42,18 +42,22 @@ def _instructions(path: Path) -> str:
 
 
 def _near(text: str, other: str) -> str:
-    at = next((i for i, (a, b) in enumerate(zip(text, other, strict=False)) if a != b), 0)
+    at = next(
+        (i for i, (a, b) in enumerate(zip(text, other, strict=False)) if a != b),
+        min(len(text), len(other)),
+    )
     return text[max(at - 20, 0) : at + 40]
 
 
 def check(root: Path) -> list[str]:
     """Return every divergence found in the project at ``root``."""
     problems: list[str] = []
-    found: dict[str, dict[str, tuple[Path, str]]] = {}
+    found: dict[str, dict[str, tuple[Path, str | None]]] = {}
     for agent, (directory, suffix) in AGENTS.items():
         found[agent] = {}
         for path in sorted((root / directory).glob(f"*{suffix}")):
             role = path.name.removesuffix(suffix).replace("-", "_")
+            found[agent][role] = (path.relative_to(root), None)  # present, even if unreadable
             try:
                 found[agent][role] = (path.relative_to(root), _instructions(path))
             except (ValueError, KeyError) as error:
@@ -64,7 +68,13 @@ def check(root: Path) -> list[str]:
             f"{AGENTS[agent][0]}: role {role} is missing" for role in sorted(names - files.keys())
         ]
     for role in sorted(names):
-        entries = [files[role] for files in found.values() if role in files]
+        entries = [
+            (path, text)
+            for files in found.values()
+            if role in files
+            for path, text in [files[role]]
+            if text is not None
+        ]
         if len(entries) < 2:
             continue
         reference = Counter(text for _, text in entries).most_common(1)[0][0]
@@ -85,7 +95,13 @@ def check(root: Path) -> list[str]:
 def _skill_links(root: Path) -> list[str]:
     """Each ``.claude/skills/<name>`` must be a symlink to ``.agents/skills/<name>``."""
     skills, links = root / ".agents/skills", root / ".claude/skills"
-    names = {p.name for d in (skills, links) if d.is_dir() for p in d.iterdir()}
+    names = {
+        p.name
+        for d in (skills, links)
+        if d.is_dir()
+        for p in d.iterdir()
+        if not p.name.startswith(".") and (p.is_dir() or p.is_symlink())
+    }
     problems = []
     for name in sorted(names):
         link, target = links / name, f"../../.agents/skills/{name}"
