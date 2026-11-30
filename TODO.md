@@ -41,17 +41,15 @@ one by fixing the check below, not by dismissing it.
 - [ ] Verify the 0.4.0 release: the `attest` and `release-assets` jobs upload the wheel, sdist and
   `igarape.intoto.jsonl` to the GitHub release (`gh attestation verify <file> --repo
   spassos/igarape`), and Token-Permissions and Signed-Releases improve on the next Scorecard run.
-- [ ] Branch-Protection: add a ruleset for `main` in **Settings → Rules → Rulesets**: require a pull
-  request, require the Template CI, CodeQL and Check site checks, block force pushes and deletions.
-  Keep release-please working (it pushes to its own branch and opens PRs, so it needs no bypass).
+- [ ] Branch-Protection: the `main` ruleset is active (pull request with squash only, conversation
+  resolution, Template CI and CodeQL checks, no force pushes or deletions, admins bypass only through
+  pull requests so release PRs, which start no CI, can merge). Confirm on the next Scorecard run.
 - [ ] Code-Review: require one approval in the same ruleset. With a single maintainer this needs a
   second reviewer (or the Copilot code review counts only as a comment, not an approval), so decide
   who reviews before turning it on.
-- [ ] Squash merging only (**Settings → General → Pull Requests**): one commit per PR, and
-  release-please stops listing a PR twice in the CHANGELOG (the merge commit and its commits).
-- [ ] CII-Best-Practices: register at https://www.bestpractices.dev, answer the passing-level
-  questionnaire (most answers link to SECURITY.md, CONTRIBUTING.md and the CI) and add the badge to
-  the README.
+- [ ] CII-Best-Practices: project [17115](https://www.bestpractices.dev/projects/17115) is registered
+  and its badge is in the README; finish the passing-level questionnaire (most answers link to
+  SECURITY.md, CONTRIBUTING.md and the CI).
 - [ ] Fuzzing: fuzz the CLI's input validation (`mcp_server`, `owner_handle`, the destination
   name check) with Atheris if it supports the Python versions in use; the property tests with
   Hypothesis already cover part of it but Scorecard only recognises fuzzers.
