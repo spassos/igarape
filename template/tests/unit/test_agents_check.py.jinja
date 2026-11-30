@@ -1,0 +1,141 @@
+"""`make agents-check` fails, naming the file, when an agent drifts from the shared guidance."""
+
+import importlib.util
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+_spec = importlib.util.spec_from_file_location("agents_check", ROOT / "scripts" / "agents_check.py")
+assert _spec is not None
+assert _spec.loader is not None
+agents_check = importlib.util.module_from_spec(_spec)
+sys.modules["agents_check"] = agents_check
+_spec.loader.exec_module(agents_check)
+
+SELECTED = agents_check.selected_agents(ROOT)
+
+
+@pytest.fixture
+def copy(tmp_path: Path) -> Path:
+    """A copy of the agent-related files, symlinks kept, that a test may tamper with."""
+    names = [
+        ".copier-answers.yml",
+        ".agents",
+        *(p for a in agents_check.AGENTS.values() for p in a.owned),
+    ]
+    for name in names:
+        source = ROOT / name
+        if not (source.exists() or source.is_symlink()):
+            continue
+        target = tmp_path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if source.is_dir():
+            shutil.copytree(source, target, symlinks=True, dirs_exist_ok=True)
+        else:
+            shutil.copy2(source, target, follow_symlinks=False)
+    return tmp_path
+
+
+def first_role_file(root: Path) -> Path:
+    agent = agents_check.AGENTS[SELECTED[0]]
+    return Path(sorted((root / agent.roles_dir).iterdir())[0])
+
+
+def test_the_generated_project_is_consistent() -> None:
+    assert agents_check.check(ROOT) == []
+
+
+def test_reads_the_selected_agents_from_the_answers_file(tmp_path: Path) -> None:
+    (tmp_path / ".copier-answers.yml").write_text("a: 1\nagents:\n- beta\n- 'alpha'\nb: 2\n")
+    assert agents_check.selected_agents(tmp_path) == ["alpha", "beta"]
+
+
+def test_reports_an_unreadable_answers_file(copy: Path) -> None:
+    (copy / ".copier-answers.yml").write_text("agents:\n- unknown\n")
+    assert "cannot read a valid `agents` list" in agents_check.check(copy)[0]
+
+
+def test_reports_a_missing_role(copy: Path) -> None:
+    removed = first_role_file(copy)
+    removed.unlink()
+    assert any(f"{removed.name} is missing" in p for p in agents_check.check(copy))
+
+
+def test_reports_an_unknown_role_file(copy: Path) -> None:
+    (first_role_file(copy).parent / "intruder.md").write_text("x\n")
+    assert any("intruder.md is not one of the roles" in p for p in agents_check.check(copy))
+
+
+def test_reports_unreadable_role_instructions(copy: Path) -> None:
+    broken = first_role_file(copy)
+    broken.write_text("no front matter and no instructions field\n")
+    assert any(
+        f"cannot read the instructions in {broken.relative_to(copy)}" in p
+        for p in agents_check.check(copy)
+    )
+
+{%- if agents | length > 1 %}
+
+
+def test_reports_instructions_that_differ_between_agents(copy: Path) -> None:
+    path = first_role_file(copy)
+    path.write_text(path.read_text().replace("Do not", "Feel free to"))
+    problems = agents_check.check(copy)
+    assert problems
+    assert all("differs from" in p for p in problems)
+
+
+def test_ignores_whitespace_differences_between_agents(copy: Path) -> None:
+    path = first_role_file(copy)
+    path.write_text(path.read_text().replace(" ", "  ").replace("\n", "\n\n"))
+    assert agents_check.check(copy) == []
+{%- endif %}
+{%- if 'claude' in agents %}
+
+
+def test_reports_a_skill_that_is_not_a_symlink(copy: Path) -> None:
+    link = copy / ".claude" / "skills" / "plan"
+    link.unlink()
+    shutil.copytree(copy / ".agents" / "skills" / "plan", link)
+    assert any("skills/plan is not a symlink" in p for p in agents_check.check(copy))
+
+
+def test_reports_a_skill_link_to_the_wrong_target(copy: Path) -> None:
+    link = copy / ".claude" / "skills" / "plan"
+    link.unlink()
+    link.symlink_to("../../.agents/skills/review")
+    assert any(
+        "skills/plan points to ../../.agents/skills/review" in p for p in agents_check.check(copy)
+    )
+
+
+def test_reports_a_skill_without_a_link(copy: Path) -> None:
+    (copy / ".claude" / "skills" / "plan").unlink()
+    assert any("skills/plan is missing" in p for p in agents_check.check(copy))
+
+
+def test_reports_a_link_without_a_shared_skill(copy: Path) -> None:
+    (copy / ".claude" / "skills" / "ghost").symlink_to("../../.agents/skills/ghost")
+    assert any("skills/ghost has no matching" in p for p in agents_check.check(copy))
+{%- endif %}
+{%- if agents | length < 4 %}
+
+
+def test_reports_files_of_an_agent_that_was_not_selected(copy: Path) -> None:
+    other = next(name for name in agents_check.AGENTS if name not in SELECTED)
+    owned = agents_check.AGENTS[other].owned[0]
+    (copy / owned).mkdir(parents=True, exist_ok=True)
+    assert any(f"{owned} belongs to {other}" in p for p in agents_check.check(copy))
+{%- endif %}
+
+
+def test_main_prints_the_problems_and_fails(
+    copy: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first_role_file(copy).unlink()
+    monkeypatch.setattr(agents_check, "__file__", str(copy / "scripts" / "agents_check.py"))
+    assert agents_check.main() == 1
+    assert "1 problem(s)" in capsys.readouterr().err

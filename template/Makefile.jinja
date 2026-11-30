@@ -76,6 +76,10 @@ typecheck: ## mypy --strict
 arch: ## Enforce hexagonal layering (import-linter)
 	$(UV) lint-imports
 
+.PHONY: agents-check
+agents-check: ## Fail if an agent's files drift from AGENTS.md, the shared skills and roles
+	$(UV) python scripts/agents_check.py
+
 .PHONY: audit
 audit: ## Known-vulnerability scan of the locked dependency tree
 	uv lock --check
@@ -91,7 +95,7 @@ test: ## Full suite incl. integration (Docker) with coverage gate
 	$(UV) pytest --cov --cov-report=term --cov-report=xml
 
 .PHONY: check
-check: lint typecheck arch audit test ## Everything CI runs: the Definition of Done gate
+check: lint typecheck arch agents-check audit test ## Everything CI runs: the Definition of Done gate
 
 .PHONY: run
 run: ## Run only the API with reload (make dev also prepares .env and infrastructure)

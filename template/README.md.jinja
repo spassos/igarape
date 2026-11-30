@@ -38,8 +38,8 @@ desenvolvimento, e então `make token` já funciona.
 
 Abra a documentação em http://localhost:8000/docs (só em `local`/`test`). Use `make test-unit`
 para feedback rápido (unit, propriedades, API, segurança e contrato OpenAPI) e `make check` para
-lint, tipos, arquitetura, auditoria, testes e cobertura. Para instalar os hooks locais, use
-`make setup`. `make help` lista todos os comandos.
+lint, tipos, arquitetura, consistência dos arquivos {{ 'do agente' if agents | length == 1 else 'dos agentes' }} (`make agents-check`), auditoria, testes e
+cobertura. Para instalar os hooks locais, use `make setup`. `make help` lista todos os comandos.
 
 ### Problemas comuns
 
