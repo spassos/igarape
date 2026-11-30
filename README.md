@@ -197,10 +197,11 @@ Generated projects record their template revision in `.copier-answers.yml`; run
 `uvx copier update` inside one to bring later template improvements.
 
 To change a generated project's profile later, run `igarape update` inside it with
-`--postgres/--no-postgres`, `--redis/--no-redis`, `--broker`, `--agent` (replaces the agent set)
-or `--mcp` (adds or replaces servers). Only the options you pass change. It needs a clean Git
-tree, re-renders the template with Copier, writes conflicts inline (`<<<<<<<`), runs `uv lock`,
-lists the changed and conflicted files, and commits nothing.
+`--postgres/--no-postgres`, `--redis/--no-redis`, `--broker`, `--agent` or `--mcp`; `--agent` and
+`--mcp` replace the whole set. Only the options you pass change, and the recorded template revision
+is kept (`--ref REV` upgrades it). It needs a clean Git tree, re-renders the template with Copier,
+writes conflicts inline (`<<<<<<<`), runs `uv lock`, lists the changed, deleted and conflicted
+files, and commits nothing.
 
 ## Roadmap
 

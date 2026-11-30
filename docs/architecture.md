@@ -98,6 +98,11 @@ The generated `.copier-answers.yml` records the answers and the template commit.
 `uvx copier update` in a generated project re-renders the template at a newer revision and
 merges the changes with local edits.
 
+`igarape update` changes the profile instead: it calls Copier's `run_update` with the passed
+answers (`--postgres`, `--redis`, `--broker`, `--agent`, `--mcp`), keeps the recorded template
+revision unless `--ref` is given, writes conflicts inline, removes the symlinks Copier leaves for
+an unselected agent, runs `uv lock` and commits nothing. It requires a clean Git working tree.
+
 ## The generated service
 
 A hexagonal FastAPI service. import-linter enforces the layer order

@@ -1,9 +1,9 @@
-import os
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from test_cli import git_env
 
 ROOT = Path(__file__).resolve().parents[1]
 IDENTITY = "[user]\n\tname = Dev\n\temail = dev@example.invalid\n"
@@ -15,10 +15,13 @@ def git(cwd: Path, env: dict[str, str], *args: str) -> str:
 
 @pytest.fixture
 def env(tmp_path: Path) -> dict[str, str]:
-    config = tmp_path / "gitconfig"
-    config.write_text(IDENTITY)
-    clean = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    return {**clean, "GIT_CONFIG_GLOBAL": str(config), "GIT_CONFIG_NOSYSTEM": "1"}
+    return git_env(tmp_path, IDENTITY)
+
+
+def commit_template(copy: Path, env: dict[str, str], tag: str) -> None:
+    git(copy, env, "add", "-A")
+    git(copy, env, "commit", "-q", "-m", f"template {tag}")
+    git(copy, env, "tag", tag)
 
 
 @pytest.fixture
@@ -27,41 +30,40 @@ def template(tmp_path: Path, env: dict[str, str]) -> Path:
     copy = tmp_path / "template-src"
     files = git(ROOT, env, "ls-files", "-co", "--exclude-standard", "-z").split("\0")
     for name in filter(None, files):
-        if (ROOT / name).is_file():
-            (copy / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / name, copy / name)
+        source, target = ROOT / name, copy / name
+        if source.is_symlink() or source.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if source.is_symlink():
+                target.symlink_to(source.readlink())
+            else:
+                shutil.copy2(source, target)
     git(copy, env, "init", "-q", "-b", "main")
-    git(copy, env, "add", "-A")
-    git(copy, env, "commit", "-q", "-m", "template")
-    git(copy, env, "tag", "v0.0.1")
+    commit_template(copy, env, "v0.0.1")
     return copy
+
+
+def generate(path: Path, env: dict[str, str], template: Path, *flags: str) -> Path:
+    subprocess.run(["igarape", "new", str(path), "--template", str(template), *flags], check=True, env=env)
+    return path
 
 
 @pytest.fixture
 def project(tmp_path: Path, env: dict[str, str], template: Path) -> Path:
-    path = tmp_path / "orders"
-    subprocess.run(["igarape", "new", str(path), "--template", str(template)], check=True, env=env)
-    return path
+    return generate(tmp_path / "orders", env, template)
 
 
-def update(
-    project: Path, env: dict[str, str], template: Path, *flags: str
-) -> subprocess.CompletedProcess[str]:
+def update(project: Path, env: dict[str, str], *flags: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["igarape", "update", str(project), "--template", str(template), *flags],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
+        ["igarape", "update", str(project), *flags], env=env, capture_output=True, text=True, check=False
     )
 
 
-def test_update_adds_postgres_without_committing(project: Path, env: dict[str, str], template: Path) -> None:
+def test_update_adds_postgres_without_committing(project: Path, env: dict[str, str]) -> None:
     assert not (project / "migrations").exists()
     commits = git(project, env, "rev-list", "--count", "HEAD")
     lock = (project / "uv.lock").read_text()
 
-    result = update(project, env, template, "--postgres")
+    result = update(project, env, "--postgres")
 
     assert result.returncode == 0, result.stderr
     assert (project / "migrations").is_dir()
@@ -76,14 +78,12 @@ def test_update_adds_postgres_without_committing(project: Path, env: dict[str, s
     assert "CONFLICTS" not in result.stdout
 
 
-def test_update_keeps_unlisted_answers_and_can_remove_a_service(
-    project: Path, env: dict[str, str], template: Path
-) -> None:
-    assert update(project, env, template, "--postgres").returncode == 0
+def test_update_keeps_unlisted_answers_and_can_remove_a_service(project: Path, env: dict[str, str]) -> None:
+    assert update(project, env, "--postgres").returncode == 0
     git(project, env, "add", "-A")
     git(project, env, "commit", "-q", "-m", "feat: postgres")
 
-    result = update(project, env, template, "--no-postgres", "--redis")
+    result = update(project, env, "--no-postgres", "--redis")
 
     assert result.returncode == 0, result.stderr
     answers = (project / ".copier-answers.yml").read_text()
@@ -92,39 +92,35 @@ def test_update_keeps_unlisted_answers_and_can_remove_a_service(
     assert not (project / "migrations").exists()
 
 
-def test_update_refuses_a_dirty_working_tree(project: Path, env: dict[str, str], template: Path) -> None:
+def test_update_refuses_a_dirty_working_tree(project: Path, env: dict[str, str]) -> None:
     (project / "notes.txt").write_text("wip")
-    result = update(project, env, template, "--postgres")
+    result = update(project, env, "--postgres")
     assert result.returncode != 0
     assert "uncommitted" in result.stderr
     assert not (project / "migrations").exists()
 
 
-def test_update_refuses_outside_a_generated_project(
-    tmp_path: Path, env: dict[str, str], template: Path
-) -> None:
-    result = update(tmp_path, env, template, "--postgres")
+def test_update_refuses_outside_a_generated_project(tmp_path: Path, env: dict[str, str]) -> None:
+    result = update(tmp_path, env, "--postgres")
     assert result.returncode != 0
     assert "not a project generated by igarape" in result.stderr
 
 
-def test_update_refuses_without_git(
-    project: Path, env: dict[str, str], template: Path, tmp_path: Path
-) -> None:
+def test_update_refuses_without_git(project: Path, env: dict[str, str], tmp_path: Path) -> None:
     plain = tmp_path / "plain"
     shutil.copytree(project, plain, ignore=shutil.ignore_patterns(".git"))
-    result = update(plain, env, template, "--postgres")
+    result = update(plain, env, "--postgres")
     assert result.returncode != 0
     assert "not a Git repository" in result.stderr
 
 
-def test_update_requires_a_change(project: Path, env: dict[str, str], template: Path) -> None:
-    result = update(project, env, template)
+def test_update_requires_a_change(project: Path, env: dict[str, str]) -> None:
+    result = update(project, env)
     assert result.returncode != 0
     assert "nothing to change" in result.stderr
 
 
-def test_update_reports_conflicts_in_place(project: Path, env: dict[str, str], template: Path) -> None:
+def test_update_reports_conflicts_in_place(project: Path, env: dict[str, str]) -> None:
     readme = project / "README.md"
     text = readme.read_text()
     tagline = "Python 3.13 · FastAPI · arquitetura hexagonal"
@@ -132,10 +128,96 @@ def test_update_reports_conflicts_in_place(project: Path, env: dict[str, str], t
     readme.write_text(text.replace(tagline, tagline + " · minha edição", 1))
     git(project, env, "commit", "-qam", "docs: tagline")
 
-    result = update(project, env, template, "--postgres")
+    result = update(project, env, "--postgres")
 
     assert result.returncode == 0, result.stderr
     assert "CONFLICTS" in result.stdout and "README.md" in result.stdout
     assert "<<<<<<<" in readme.read_text()
     assert "resolve the conflicts" in result.stdout
     assert (project / "migrations").is_dir()
+
+
+def answers_commit(project: Path) -> str:
+    return next(
+        line.split(": ", 1)[1]
+        for line in (project / ".copier-answers.yml").read_text().splitlines()
+        if line.startswith("_commit")
+    )
+
+
+def test_update_keeps_the_template_revision_unless_asked(
+    project: Path, env: dict[str, str], template: Path
+) -> None:
+    before = answers_commit(project)
+    (template / "template/docs/extra.md").write_text("later template change\n")
+    commit_template(template, env, "v0.0.2")
+
+    assert update(project, env, "--redis").returncode == 0
+    assert answers_commit(project) == before
+    assert not (project / "docs/extra.md").exists()
+    git(project, env, "add", "-A")
+    git(project, env, "commit", "-q", "-m", "feat: redis")
+
+    result = update(project, env, "--no-redis", "--ref", "v0.0.2")
+    assert result.returncode == 0, result.stderr
+    assert answers_commit(project) == "v0.0.2"
+    assert (project / "docs/extra.md").is_file()
+
+
+def test_update_reports_conflicts_in_a_repository_subdirectory(
+    project: Path, env: dict[str, str], tmp_path: Path
+) -> None:
+    mono = tmp_path / "mono"
+    shutil.copytree(project, mono / "services/orders", symlinks=True, ignore=shutil.ignore_patterns(".git"))
+    git(mono, env, "init", "-q", "-b", "main")
+    service = mono / "services/orders"
+    readme = service / "README.md"
+    tagline = "arquitetura hexagonal"
+    readme.write_text(readme.read_text().replace(tagline, tagline + " · minha edição", 1))
+    git(mono, env, "add", "-A")
+    git(mono, env, "commit", "-q", "-m", "service")
+
+    result = update(service, env, "--postgres")
+
+    assert result.returncode == 0, result.stderr
+    assert "CONFLICTS" in result.stdout
+    assert "  README.md\n" in result.stdout
+    assert "<<<<<<<" in readme.read_text()
+
+
+def test_update_switching_agent_leaves_no_trace_of_the_old_one(
+    tmp_path: Path, env: dict[str, str], template: Path
+) -> None:
+    project = generate(tmp_path / "switch", env, template, "--agent", "claude")
+    assert (project / ".claude/skills").is_dir()
+
+    result = update(project, env, "--agent", "codex")
+
+    assert result.returncode == 0, result.stderr
+    assert (project / ".codex/agents/reviewer.toml").is_file()
+    assert not (project / ".claude").exists() and not (project / "CLAUDE.md").exists()
+    assert not (project / ".github/workflows/claude-review.yml").exists()
+    assert "claude" not in (project / "AGENTS.md").read_text().lower()
+    assert "Deleted files" in result.stdout
+
+
+def test_update_replaces_mcp_servers_and_changes_broker(
+    tmp_path: Path, env: dict[str, str], template: Path
+) -> None:
+    project = generate(tmp_path / "mcp", env, template, "--mcp", "old=https://old.example.com/mcp")
+
+    result = update(project, env, "--mcp", "docs=https://docs.example.com/mcp", "--broker", "rabbit")
+
+    assert result.returncode == 0, result.stderr
+    config = (project / ".codex/config.toml").read_text()
+    assert "docs.example.com" in config and "old.example.com" not in config
+    assert (project / "src/mcp/entrypoints/worker.py").is_file()
+    assert "event_broker: rabbit" in (project / ".copier-answers.yml").read_text()
+    duplicate = update(project, env, "--mcp", "a=https://a.example.com", "--mcp", "a=https://b.example.com")
+    assert duplicate.returncode != 0 and "unique" in duplicate.stderr
+
+
+def test_update_emits_no_deprecation_warnings(project: Path, env: dict[str, str]) -> None:
+    result = update(project, {**env, "PYTHONWARNINGS": "error::DeprecationWarning"}, "--redis", "--verbose")
+    assert result.returncode == 0, result.stderr
+    assert "DeprecationWarning" not in result.stderr
