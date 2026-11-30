@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -209,8 +210,9 @@ def test_update_replaces_mcp_servers_and_changes_broker(
     result = update(project, env, "--mcp", "docs=https://docs.example.com/mcp", "--broker", "rabbit")
 
     assert result.returncode == 0, result.stderr
-    config = (project / ".codex/config.toml").read_text()
-    assert "docs.example.com" in config and "old.example.com" not in config
+    config = tomllib.loads((project / ".codex/config.toml").read_text())
+    # --mcp replaces the whole set: only the new server remains.
+    assert config["mcp_servers"] == {"docs": {"url": "https://docs.example.com/mcp"}}
     assert (project / "src/mcp/entrypoints/worker.py").is_file()
     assert "event_broker: rabbit" in (project / ".copier-answers.yml").read_text()
     duplicate = update(project, env, "--mcp", "a=https://a.example.com", "--mcp", "a=https://b.example.com")
