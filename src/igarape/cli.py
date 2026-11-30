@@ -201,6 +201,12 @@ def mcp_server(value: str) -> tuple[str, str]:
     return name, url
 
 
+def owner_handle(value: str) -> str:
+    if not re.fullmatch(r"@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:/[A-Za-z0-9._-]+)?", value):
+        raise argparse.ArgumentTypeError("use a GitHub user or team handle such as @alice or @acme/platform")
+    return value
+
+
 def build_parser() -> tuple[argparse.ArgumentParser, argparse.ArgumentParser]:
     parser = argparse.ArgumentParser(prog="igarape", description=__doc__)
     parser.add_argument(
@@ -234,6 +240,14 @@ def build_parser() -> tuple[argparse.ArgumentParser, argparse.ArgumentParser]:
         metavar="NAME=HTTPS_URL",
         help="register a project MCP server (repeatable)",
     )
+    new.add_argument(
+        "--owner",
+        action="append",
+        type=owner_handle,
+        default=[],
+        metavar="@USER_OR_TEAM",
+        help="GitHub owner of the architecture decisions, written to .github/CODEOWNERS (repeatable)",
+    )
     new.add_argument("--template", type=Path, help="use a local template checkout")
     new.add_argument(
         "--ref", help="template Git revision (default: main upstream, HEAD for a local checkout)"
@@ -266,6 +280,7 @@ def main() -> int:
         "use_redis": args.redis,
         "event_broker": args.broker,
         "mcp_servers": servers,
+        "architecture_owners": list(dict.fromkeys(args.owner)),
         "agents": agents,
     }
     for key, value in (

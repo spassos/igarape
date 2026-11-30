@@ -157,12 +157,12 @@ are configured in the repository settings.
 | Check | What it proves |
 |---|---|
 | `ruff check` + `ruff format --check` | The CLI and tests are clean. |
-| `uv run pytest` | All 6 scenarios render with the expected layout; every agent adapter renders the shared roles with the right permissions; the CLI rejects invalid input without touching the destination; the CD, release, deploy and rollback policy behaves as documented; release-please bumps `pyproject.toml` and `uv.lock` together, here and in generated services. |
+| `uv run pytest` | All 7 scenarios render with the expected layout; every agent adapter renders the shared roles with the right permissions; the CLI rejects invalid input without touching the destination; the CD, release, deploy and rollback policy behaves as documented; release-please bumps `pyproject.toml` and `uv.lock` together, here and in generated services. |
 | `uv run pytest -m smoke` | The built wheel is installed with pip in a clean virtual environment. The resulting CLI generates the default service, which starts, becomes ready and creates and reads an item over HTTP. |
 | zizmor | The workflows of a project generated with all four agents, and this repository's own, have no medium+ findings. |
 | Property-based tests (Hypothesis) | The CLI's external input (`--mcp NAME=URL`) only accepts credential-free HTTPS endpoints, and nothing it accepts can break out of the generated TOML/JSON config. |
 | Pinned base images | The generated `Dockerfile` pins both base images by digest for Python 3.12, 3.13 and 3.14. |
-| `make check` × 6 scenarios | Each generated project passes its own gate: `all-agents`, `full-kafka`, `minimal`, `postgres-rabbit`, `redis-only`, `with-mcp`, with real PostgreSQL, Redis, Kafka and RabbitMQ in containers. |
+| `make check` × 7 scenarios | Each generated project passes its own gate: `all-agents`, `full-kafka`, `minimal`, `postgres-rabbit`, `redis-only`, `with-mcp`, `with-owners`, with real PostgreSQL, Redis, Kafka and RabbitMQ in containers. |
 | Generated images | The Dockerfile builds for the in-memory and full (Postgres + Redis + Kafka) profiles; the in-memory container starts and reports the build version; the full image packages its entrypoints and migrations; Trivy fails on fixable HIGH/CRITICAL CVEs. |
 
 Repository controls: actions pinned by commit SHA, `permissions: {}` by default, checkout without
@@ -189,6 +189,7 @@ igarape --help
 | `--postgres`, `--redis` | off | Optional integrations, tested against real containers |
 | `--broker` | `none` | `kafka` or `rabbit` (publisher + consumer worker) |
 | `--mcp NAME=URL` (repeatable) | none | Project MCP server (HTTPS, no credentials, query or fragment) |
+| `--owner @USER_OR_TEAM` (repeatable) | none | Architecture owner: writes `.github/CODEOWNERS` for ADRs, `pyproject.toml`, `AGENTS.md`, skills, agent configuration and workflows |
 | `--template` / `--ref` | upstream `main` | Use a local checkout or a specific revision |
 
 Install it for repeated use with `uv tool install igarape`.
@@ -203,8 +204,9 @@ Generated projects record their template revision in `.copier-answers.yml`; run
 4. **Drift check** — `make agents-check` so edits to one agent's files cannot silently diverge.
 5. **Evidence** — pilot comparing agents with and without the guidance, on the same tasks.
 6. **Release** — publish `igarape` on PyPI. ✅
-7. **Architecture governance** — ADRs linked to the checks that enforce them, owned through
-   CODEOWNERS, and a baseline-and-ratchet path for existing repositories.
+7. **Architecture governance** (partial) — ADRs linked to the import-linter contracts that enforce
+   them, checked by a generated test, and owned through CODEOWNERS (`--owner`). Other enforcement
+   gates and a baseline-and-ratchet path for existing repositories are still open.
 
 Detailed open work lives in [`TODO.md`](TODO.md).
 

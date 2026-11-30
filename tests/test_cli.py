@@ -49,13 +49,35 @@ def test_cli_records_options_in_generated_project(tmp_path: Path) -> None:
     }
 
 
-@pytest.mark.parametrize("case", ["existing", "invalid-mcp", "duplicate-mcp"])
+def test_cli_writes_codeowners_for_architecture_owners(tmp_path: Path) -> None:
+    project = tmp_path / "catalog"
+    subprocess.run(
+        ["igarape", "new", str(project), "--template", str(ROOT)]
+        + ["--owner", "@acme/platform", "--owner", "@alice", "--owner", "@alice"],
+        check=True,
+    )
+    codeowners = (project / ".github/CODEOWNERS").read_text()
+    assert "/docs/adr/ @acme/platform @alice\n" in codeowners
+    assert "architecture_owners:\n- '@acme/platform'\n- '@alice'" in (
+        project / ".copier-answers.yml"
+    ).read_text().replace('"', "'")
+
+
+def test_cli_without_owner_generates_no_codeowners(tmp_path: Path) -> None:
+    project = tmp_path / "catalog"
+    subprocess.run(["igarape", "new", str(project), "--template", str(ROOT)], check=True)
+    assert not (project / ".github/CODEOWNERS").exists()
+
+
+@pytest.mark.parametrize("case", ["existing", "invalid-mcp", "duplicate-mcp", "invalid-owner"])
 def test_cli_rejects_invalid_request_without_modifying_destination(tmp_path: Path, case: str) -> None:
     project = tmp_path / "orders"
     flags = []
     if case == "existing":
         project.mkdir()
         (project / "keep.txt").write_text("keep")
+    elif case == "invalid-owner":
+        flags = ["--owner", "platform"]
     elif case == "invalid-mcp":
         flags = ["--mcp", "docs=https://user:password@example.com"]
     else:
