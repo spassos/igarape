@@ -70,7 +70,7 @@ container.py is the ONLY place that chooses adapters (composition root)
 
 - Each import-linter contract in `pyproject.toml` is named `ADR NNNN: ...` after the ADR that justifies it, and an ADR enforced that way says `**Enforced by:** import-linter` (checked by `tests/unit/test_architecture_decisions.py`).
 - Never edit an Accepted ADR to change its decision: write a new ADR that supersedes it. Never change or remove a contract without the ADR that justifies it.
-- You may propose an ADR (status `Proposed`); only a human accepts it.{% if architecture_owners %} Architecture owners ({{ architecture_owners | join(', ') }}) review changes to `docs/adr/`, `pyproject.toml`, `AGENTS.md` and `.github/workflows/` through `.github/CODEOWNERS`.{% endif %}
+- You may propose an ADR (status `Proposed`); only a human accepts it.{% if architecture_owners %} Architecture owners ({{ architecture_owners | join(', ') }}) review changes to the ADRs, `pyproject.toml`, `AGENTS.md`, the skills, the agent configuration and the workflows through `.github/CODEOWNERS`.{% endif %}
 
 ## Conventions (full list: `docs/conventions.md`)
 

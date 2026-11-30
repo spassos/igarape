@@ -122,6 +122,13 @@ def test_renders_expected_layout(project: Path) -> None:
     assert not leftovers
 
 
+def test_duplicate_adr_numbers_are_rejected(tmp_path: Path) -> None:
+    project = render(tmp_path / "svc", SCENARIOS["minimal"])
+    duplicate = project / "docs/adr/0002-outra-decisao.md"
+    duplicate.write_text("# 0002\n\n**Status:** Proposed\n")
+    assert "share a number" in governance_failures(project)
+
+
 def test_architecture_owners_own_the_decisions_and_their_enforcement(tmp_path: Path) -> None:
     project = render(tmp_path / "svc", SCENARIOS["with-owners"])
     owned = dict(
@@ -130,7 +137,7 @@ def test_architecture_owners_own_the_decisions_and_their_enforcement(tmp_path: P
         if line and not line.startswith("#")
     )
     assert set(owned.values()) == {"@acme/platform @alice"}
-    assert {"/docs/adr/", "/pyproject.toml", "/AGENTS.md", "/.github/workflows/"} <= owned.keys()
+    assert {"/docs/adr/", "/pyproject.toml", "/AGENTS.md", "/.agents/", "/.github/workflows/"} <= owned.keys()
     for path in owned:
         assert (project / path.lstrip("/")).exists(), path
 
@@ -160,21 +167,67 @@ def governance_failures(project: Path) -> str:
             "Superseded",
         ),
         ("docs/adr/0002-stack-and-architecture.md", "Status:** Accepted", "Status:** Proposed", "Proposed"),
-        ("pyproject.toml", "ADR 0002", "ADR 0003", "no contract cites it"),
+        ("pyproject.toml", "ADR 0002", "ADR 0003", "does not declare"),
+        ("pyproject.toml", "ADR 0002: domain", "ADR 0004: domain", "does not declare"),
+        (
+            "docs/adr/0002-stack-and-architecture.md",
+            "**Enforced by:** import-linter\n",
+            "",
+            "does not declare",
+        ),
+        (
+            "docs/adr/0002-stack-and-architecture.md",
+            "Status:** Accepted",
+            "Status:** Aceito",
+            "status 'Aceito'",
+        ),
+        (
+            "docs/adr/0002-stack-and-architecture.md",
+            "Status:** Accepted",
+            "Status:** accepted",
+            "status 'accepted'",
+        ),
     ],
 )
 def test_contracts_and_adrs_must_stay_aligned(
     tmp_path: Path, file: str | None, old: str | None, new: str | None, expected: str
 ) -> None:
     project = render(tmp_path / "svc", SCENARIOS["minimal"])
-    if file and old and new:
+    if file and old is not None and new is not None:
         path = project / file
         path.write_text(path.read_text().replace(old, new))
     failures = governance_failures(project)
     assert (expected in failures) if expected else not failures
 
 
-@pytest.mark.parametrize("owners", [["acme"], ["@acme/"], ["@-a"], ["@a b"], [1]])
+@pytest.mark.parametrize(
+    ("agents", "expected", "absent"),
+    [
+        (["codex"], {"/.codex/"}, {"/.claude/", "/CLAUDE.md", "/.github/agents/", "/.opencode/"}),
+        (["claude"], {"/.claude/", "/CLAUDE.md"}, {"/.codex/", "/.github/agents/", "/.opencode/"}),
+        (["copilot"], {"/.github/agents/"}, {"/.codex/", "/.claude/", "/.opencode/"}),
+        (["opencode"], {"/.opencode/"}, {"/.codex/", "/.claude/", "/.github/agents/"}),
+    ],
+)
+def test_codeowners_cover_only_the_selected_agents_configuration(
+    tmp_path: Path, agents: list[str], expected: set[str], absent: set[str]
+) -> None:
+    answers = {**SCENARIOS["with-owners"], "agents": agents}
+    project = render(tmp_path / "svc", answers)
+    paths = {
+        line.split()[0]
+        for line in (project / ".github/CODEOWNERS").read_text().splitlines()
+        if line and not line.startswith("#")
+    }
+    assert expected <= paths
+    assert not absent & paths
+    for path in expected:
+        assert (project / path.lstrip("/")).exists(), path
+
+
+@pytest.mark.parametrize(
+    "owners", [["acme"], ["@acme/"], ["@-a"], ["@a b"], ["@alice\n"], {"@alice": 1}, [1]]
+)
 def test_invalid_architecture_owners_are_rejected(tmp_path: Path, owners: object) -> None:
     with pytest.raises(ValueError, match="@usuario"):
         render(tmp_path / "svc", {"architecture_owners": owners})

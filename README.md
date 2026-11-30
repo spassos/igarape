@@ -189,7 +189,7 @@ igarape --help
 | `--postgres`, `--redis` | off | Optional integrations, tested against real containers |
 | `--broker` | `none` | `kafka` or `rabbit` (publisher + consumer worker) |
 | `--mcp NAME=URL` (repeatable) | none | Project MCP server (HTTPS, no credentials, query or fragment) |
-| `--owner @USER_OR_TEAM` (repeatable) | none | Architecture owner: writes `.github/CODEOWNERS` for `docs/adr/`, `pyproject.toml`, `AGENTS.md` and workflows |
+| `--owner @USER_OR_TEAM` (repeatable) | none | Architecture owner: writes `.github/CODEOWNERS` for ADRs, `pyproject.toml`, `AGENTS.md`, skills, agent configuration and workflows |
 | `--template` / `--ref` | upstream `main` | Use a local checkout or a specific revision |
 
 Install it for repeated use with `uv tool install igarape`.
@@ -204,8 +204,9 @@ Generated projects record their template revision in `.copier-answers.yml`; run
 4. **Drift check** — `make agents-check` so edits to one agent's files cannot silently diverge.
 5. **Evidence** — pilot comparing agents with and without the guidance, on the same tasks.
 6. **Release** — publish `igarape` on PyPI. ✅
-7. **Architecture governance** — ADRs linked to the checks that enforce them and owned through
-   CODEOWNERS (`--owner`). ✅ A baseline-and-ratchet path for existing repositories is still open.
+7. **Architecture governance** (partial) — ADRs linked to the import-linter contracts that enforce
+   them, checked by a generated test, and owned through CODEOWNERS (`--owner`). Other enforcement
+   gates and a baseline-and-ratchet path for existing repositories are still open.
 
 Detailed open work lives in [`TODO.md`](TODO.md).
 
