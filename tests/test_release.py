@@ -77,7 +77,8 @@ def test_release_attests_and_uploads_signed_assets() -> None:
     assert jobs["release"]["outputs"]["tag"] == "${{ steps.release-please.outputs.tag_name }}"
     assert "needs.release" not in publish["if"] and publish["needs"] == "build"
     uses = [step.get("uses", "") for step in attest["steps"]]
-    assert "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8" in " ".join(uses)
+    (pin,) = [use for use in uses if use.startswith("actions/attest-build-provenance@")]
+    assert re.fullmatch(r"[0-9a-f]{40}", pin.split("@")[1]), pin
     assert any("igarape.intoto.jsonl" in step.get("run", "") for step in attest["steps"])
     (run,) = [step["run"] for step in upload["steps"] if "run" in step]
     assert run.startswith('gh release upload "$TAG" dist/*')

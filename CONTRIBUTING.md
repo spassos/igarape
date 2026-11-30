@@ -102,7 +102,8 @@ release PR: the next version from the Conventional Commits since the last tag (`
 entry (`feat` → Added, `fix` → Fixed, `perf`/`deps`/`revert`/`docs` → Changed; see
 [`release-please-config.json`](release-please-config.json)). Review the PR like any other and merge
 it when you want to release: the same workflow run tags `vX.Y.Z`, publishes the GitHub release and
-then builds, tests and publishes that version to PyPI ([docs/pypi.md](docs/pypi.md)).
+then builds and tests that version, attests the build provenance, attaches the distributions and
+the provenance bundle to the GitHub release and publishes to PyPI ([docs/pypi.md](docs/pypi.md)).
 
 Write PR titles for the changelog: the squash commit title becomes its line. Don't edit released
 `CHANGELOG.md` entries by hand; the open release PR is the list of unreleased changes. Notes
@@ -111,7 +112,8 @@ above that heading), so before merging the release PR, move them into its entry 
 heading.
 
 Repository settings this needs: **Settings → Actions → General → Allow GitHub Actions to create
-and approve pull requests**, and the `pypi` environment with the trusted publisher. The release PR
+and approve pull requests**, and the `pypi` environment with the trusted publisher. Keep GitHub
+"immutable releases" off: the workflow uploads assets to the release after it is published. The release PR
 is opened with `GITHUB_TOKEN`, which starts no `pull_request` workflow; if branch protection
 requires Template CI on it, close and reopen the PR (or push to its branch) to run the checks.
 

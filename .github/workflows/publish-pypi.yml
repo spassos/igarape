@@ -22,8 +22,8 @@ jobs:
     name: Release PR, tag and GitHub release (release-please)
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    # release-please writes the release PR, labels (issues) and the tag plus GitHub release (contents).
-    # No other job needs these; the rest of the workflow runs with the narrower permissions below.
+    # release-please writes the release PR and its labels (issues, pull-requests here only) and the
+    # tag plus GitHub release (contents; release-assets also writes contents, for the upload).
     permissions:
       contents: write # create the tag and the GitHub release
       issues: write # manage the release PR labels
@@ -98,7 +98,8 @@ jobs:
           if-no-files-found: error
 
   # The only job besides release-please that writes contents: it adds the dists and the provenance
-  # bundle to the GitHub release created in this run.
+  # bundle to the GitHub release created in this run. Uploading to a published release requires
+  # GitHub "immutable releases" to stay off for this repository.
   release-assets:
     name: Upload dists and provenance to the GitHub release
     needs: [release, attest]
