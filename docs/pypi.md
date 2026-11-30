@@ -32,7 +32,10 @@ A publicação é automática a partir de uma release (veja "Releases" em `CONTR
    cria a tag `vX.Y.Z` e a GitHub Release. Na mesma execução, um job monta o sdist e o wheel,
    instala o wheel e testa o projeto gerado; o seguinte publica esses mesmos artefatos. A
    publicação fica no mesmo workflow porque uma release criada com `GITHUB_TOKEN` não dispara
-   outros workflows.
+   outros workflows. Também na mesma execução, um job atesta a procedência do sdist e do wheel
+   (`actions/attest-build-provenance`) e outro anexa os arquivos e o bundle `igarape.intoto.jsonl`
+   à GitHub Release, para que se possa verificar com `gh attestation verify <arquivo> --repo spassos/igarape`.
+   Cada permissão de escrita fica no menor job possível.
 3. Se o upload falhar, use **Run workflow** na branch `main` para montar e publicar de novo a
    versão atual. Cada distribuição publicada precisa de uma versão inédita.
 4. Após a conclusão, confira o número da versão, o repositório de origem e os arquivos na
