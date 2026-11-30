@@ -31,6 +31,10 @@ A API usa armazenamento em memória e roda sem Docker.
 make dev    # instala as dependências, cria o .env e roda a API com reload
 ```
 {% endif %}
+Precisa adicionar ou remover PostgreSQL, Redis ou um broker depois? Com a árvore Git limpa, rode
+`uvx igarape update --postgres` (ou `--no-postgres`, `--redis`, `--broker kafka|rabbit|none`), resolva os
+conflitos marcados com `<<<<<<<` e rode `make check`, em vez de editar os arquivos à mão.
+
 O ambiente do projeto é o `.venv`, gerenciado pelo `uv`; os alvos do `make` sempre o usam, mesmo
 com outro virtualenv ativo. Para rodar uma ferramenta direto, use `uv run` (ex.: `uv run pytest`).
 Na primeira execução o `make bootstrap` (chamado pelo `make dev`) cria o `.env` com um segredo de
