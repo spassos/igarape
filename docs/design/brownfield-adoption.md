@@ -2,8 +2,8 @@
 
 Status: proposal (spec only, nothing here is implemented). Audience: maintainers.
 
-`igarape new` only creates repositories. A reviewer asked how constraints stay explicit, governed and
-aligned with enforcement when Igarapé moves into existing enterprise repositories. This document
+`igarape new` only creates repositories. A reviewer asked how constraints stay explicit, governed
+and aligned with enforcement when Igarapé moves into existing enterprise repositories. This document
 specifies `igarape adopt`: add the agent guidance and an architecture-governance layer to a
 repository that already exists, without rewriting it.
 
@@ -30,7 +30,8 @@ mean nothing; agent guidance without rules lets agents deepen the debt.
 **Non-goals:** rewriting or moving code; imposing FastAPI or the hexagonal layout; editing
 `pyproject.toml`, `Makefile`, workflows, Dockerfiles, tests or existing ADRs; deciding what the
 architecture *should* be (the tool reports what *is*; a human accepts it); non-Python repositories;
-external-package `forbidden` contracts (deferred: they need a per-unit "core" choice and own acceptance criteria).
+external-package `forbidden` contracts (deferred: they need a per-unit "core" choice and their own
+acceptance criteria).
 
 ## 2. Proposed UX
 
@@ -53,8 +54,9 @@ and `--owner` behave as in `igarape new`. Without `--architecture` only the guid
 template gets a Copier question `layout: service|existing` (default `service`, so `new` is
 unchanged). With `existing`:
 
-- `roles.jinja` is imported 16 times without context (`{%- from 'includes/roles.jinja' import roles -%}`),
-  so it cannot see `layout`; those imports become `with context`, as `includes/agents.jinja` already is.
+- `roles.jinja` is imported 16 times without context
+  (`{%- from 'includes/roles.jinja' import roles -%}`), so it cannot see `layout`; those imports
+  become `with context`, as `includes/agents.jinja` already is.
 - `roles.jinja`, `AGENTS.md.jinja` and the `implement`, `review`, `plan`, `ship` skills render
   layout-specific lines through one macro, `{{ layout_note(...) }}`, replaced by "use the
   repository's own lint/test commands, listed in the Commands section of AGENTS.md" and by the
@@ -79,8 +81,9 @@ with `layout=existing`.
 
 Never installed or edited: source, tests, `pyproject.toml`, `Makefile`, lock files, Dockerfiles,
 existing ADR files, `.github/workflows/*` (including `copilot-setup-steps.yml`, `claude-review.yml`,
-`codex-review.yml`), and agent configuration that carries permissions or credentials: `.codex/config.toml`,
-`.claude/settings.json`, `.mcp.json`, `.vscode/mcp.json`, `.github/mcp.json`, `opencode.json`. The
+`codex-review.yml`), and agent configuration that carries permissions or credentials:
+`.codex/config.toml`, `.claude/settings.json`, `.mcp.json`,
+`.vscode/mcp.json`, `.github/mcp.json`, `opencode.json`. The
 command lists the ones it skipped and the manual steps (for example `uv add --dev import-linter`).
 
 ### Merging and re-runs
@@ -88,7 +91,8 @@ command lists the ones it skipped and the manual steps (for example `uv add --de
 - `AGENTS.md` / `CLAUDE.md`: only the text between `<!-- igarape:begin v0.4.0 -->` and
   `<!-- igarape:end -->` is created or replaced; the rest is preserved byte for byte. The first run
   appends the block. If `CLAUDE.md` exists without `AGENTS.md`, adopt creates `AGENTS.md` and puts
-  `@AGENTS.md` in a block of `CLAUDE.md`. A `CLAUDE.md` that is a symlink to `AGENTS.md` is one file.
+  `@AGENTS.md` in a block of `CLAUDE.md`. A `CLAUDE.md` that is a symlink to `AGENTS.md` is one
+  file.
 - Other files: an existing file is kept and reported; `--force` overwrites it. The managed blocks
   are always refreshed and carry the igarape version, which is the only state adopt records. There
   is no manifest: the tree is clean on entry, so `git diff` shows what changed, and re-running with
@@ -99,22 +103,26 @@ command lists the ones it skipped and the manual steps (for example `uv add --de
 - `--dry-run` prints create/update/keep per path and writes nothing; it exits non-zero when a real
   run would change something, so it doubles as the drift check (`make agents-check` has no
   equivalent without a Makefile). A kept file that differs from the rendered one counts as drift
-  (it is what `--force` would change), so locally edited or outdated skills make it exit non-zero. Rendering happens in a temporary directory and files are applied
-  only after every step succeeded, as `new` does.
+  (it is what `--force` would change), so locally edited or outdated skills make it exit non-zero.
+  Rendering happens in a temporary directory and files are applied only after every step
+  succeeded, as `new` does.
 
 Copier renders (single source for roles and skills, `layout=existing`); a small Python installer
-applies the policy above. Rationale in the alternatives table. For `project_slug`, which `new`
-derives from the directory name, adopt uses the normalized directory name, or `project` when that
-fails the slug validator; the value is not written anywhere in `layout=existing` output.
+applies the policy above. Rationale in the alternatives table. Answers: `project_name` defaults to
+the directory name (the only value written to installed files); `project_slug` is always the fixed
+placeholder `adopted-repo`, so a directory name that fails the slug validator cannot block adoption.
+No installed file uses `project_slug` or `package_name`.
 
 ## 3. Recording the current architecture
 
 `--architecture PKG` reads the import graph; it does not run the user's code. The analysis runs in
-the project's environment through a bundled script, `uv run --with grimp python igarape_analyze.py`
-(no change to the project's dependencies; with no `uv`, the active interpreter if `grimp` imports),
-so it sees the same packages as `lint-imports`: grimp finds packages through `importlib` (`find_spec`), so a `src` layout needs the
-package installed or `src` on `PYTHONPATH`, and the command says so when the package is not found.
-The graph is `grimp.build_graph(*roots, include_external_packages=False, exclude_type_checking_imports=False)`;
+the project's environment through a bundled script, `igarape_analyze.py`, so it sees the same
+packages as `lint-imports`. It uses the project's own grimp when that imports (the version
+`lint-imports` uses); otherwise `uv run --with "grimp==X"`, with `X` pinned to the version igarape
+is tested against, and the project's dependencies are not changed. grimp finds packages through
+`importlib` (`find_spec`), so a `src` layout needs the package installed or `src` on `PYTHONPATH`;
+the command says so when the package is not found. The graph is
+`grimp.build_graph(*roots, include_external_packages=False, exclude_type_checking_imports=False)`;
 adopt writes both options explicitly into the config so the report and `lint-imports` see the same
 graph (no use of import-linter internals).
 
@@ -140,17 +148,18 @@ graph (no use of import-linter internals).
 
 ### Output: Proposed ADRs and contracts
 
-One ADR per contract in the ADR directory, `Status: Proposed`, with `**Enforced by:** import-linter`:
-context with measured numbers and the analysed commit, the observed rule, alternatives (including
-other layer orders), consequences, and the baseline. It says it records the *observed*
+One ADR per contract in the ADR directory, `Status: Proposed`, with
+`**Enforced by:** import-linter`: context with measured numbers and the analysed commit, the
+observed rule, alternatives (including other
+layer orders), consequences, and the baseline. It says it records the *observed*
 architecture, so reviewers know what to challenge. Contracts go to `architecture/importlinter.toml`
 (`[tool.importlinter]` with `root_packages`, `include_external_packages`,
 `exclude_type_checking_imports`, then contracts) named `"ADR NNNN: ..."` as the governance stream
 requires, plus an `id` (`adr-0005-layers`) that the ratchet uses to match contracts across commits
-(ids are unique per file only). `broken_contract_guidance` points
-developers to the ADR from a failing contract. A separate file means `pyproject.toml` stays untouched; the repository's
-CI runs `lint-imports architecture/importlinter.toml` (a file passed explicitly is read as TOML only if its name ends in
-`.toml`, otherwise as INI; other configs in the repo keep their own options).
+(ids are unique per file only). `broken_contract_guidance` points developers to the ADR from a
+failing contract. A separate file means `pyproject.toml` stays untouched; the repository's CI runs
+`lint-imports architecture/importlinter.toml` (a file passed explicitly is read as TOML only if its
+name ends in `.toml`, otherwise as INI; other configs in the repo keep their own options).
 
 ### Proposed versus Accepted
 
@@ -161,7 +170,8 @@ before accepting. No special "warn" mode.
 
 ### Where the traceability check runs
 
-The generated test reads `pyproject.toml` from `tests/unit/`, and an adopted repository has neither the generated test nor contracts in `pyproject.toml`.
+The generated test reads `pyproject.toml` from `tests/unit/`, and an adopted repository has neither
+the generated test nor contracts in `pyproject.toml`.
 Prerequisite for the governance stream: factor the check into functions that take the
 import-linter config path and the ADR directory, and ship the same module as
 `scripts/igarape_architecture.py` (stdlib only, subcommands `check` and `ratchet`). Single source:
@@ -177,8 +187,10 @@ and `unmatched_ignore_imports_alerting` (`none`, `warn`, `error`; default `error
 three-package layers contract:
 
 - A baselined import is reported `KEPT (1 ignored import)`.
-- A new import, even from an ignored module, is `BROKEN` with importer, imported and line; imports inside functions count.
-- An ignore matching nothing, wildcards included, aborts the run (`No matches for ignored import A -> B.`, exit 1) listing every stale entry.
+- A new import, even from an ignored module, is `BROKEN` (importer, imported, line); imports
+  inside functions count.
+- An ignore matching nothing, wildcards included, aborts the run (`No matches for ignored import
+  A -> B.`, exit 1) and lists every stale entry.
 
 So an entry cannot outlive its violation. Adopt writes exact pairs only, never wildcards, and leaves
 the alerting at its default `error`. The baseline is the module pair, which is the unit of debt the
@@ -191,7 +203,9 @@ already baselined pair, and chains through an ignored edge, are not detected.
 `git show REF:architecture/importlinter.toml`). For every contract `id` present at the base:
 
 1. the `[tool.importlinter]` section must be unchanged from the base (`contract_types` can replace a
-   built-in type with a no-op, verified, and `exclude_type_checking_imports = true` can hide imports);
+   built-in type with a no-op, verified, and `exclude_type_checking_imports = true` can hide
+   imports). It can change legitimately only through a new config file or a superseding ADR with new
+   contract ids, both reviewed by the owners;
 2. the contract must still exist, and its definition (type, layers, source/forbidden modules, every
    option except `ignore_imports`, and its `name`) must be unchanged, so renaming counts as a change
    and a superseding ADR needs a new id;
@@ -237,8 +251,8 @@ a weaker rule.
 | Grow the baseline | not allowed for an existing id; a new id needs owner approval | ratchet; owner review (see section 4) |
 | Refresh agent guidance | anyone, owners if `AGENTS.md` is covered | `igarape adopt --dry-run` drift check; CODEOWNERS |
 
-CODEOWNERS blocks merges only when the platform requires code-owner review; adopt cannot set that and
-prints a reminder.
+CODEOWNERS blocks merges only when the platform requires code-owner review; adopt cannot set
+that and prints a reminder.
 
 ## 6. Phased delivery
 
@@ -251,7 +265,7 @@ config path and ADR directory (section 3).
 
 | # | Step | Acceptance criteria |
 |---|---|---|
-| 1 | `layout: existing` and `igarape adopt` guidance | Output for every agent never contains `make `, `container.py`, `adapters/`, `entrypoints/`, `FastAPI`, nor the `integrate` skill; unselected agents are never mentioned. Existing `AGENTS.md`: bytes outside the block unchanged. Second run: no diff. `--dry-run` writes nothing and exits non-zero when a run would change files. `pyproject.toml`, `Makefile`, workflows, agent configs unchanged. Dirty tree: refused. Existing skill file kept; `--force` replaces it. `igarape update` on the result refuses and mentions `adopt`. `copier.yml` option has a scenario in `tests/test_template.py`. |
+| 1 | `layout: existing` and `igarape adopt` guidance | Output for every agent never contains `make `, `container.py`, `adapters/`, `entrypoints/`, `FastAPI`, nor the `integrate` skill; unselected agents are never mentioned. Existing `AGENTS.md`: bytes outside the block unchanged. Second run: no diff. The placeholder `adopted-repo` never appears in installed output. `--dry-run` writes nothing and exits non-zero when a run would change files. `pyproject.toml`, `Makefile`, workflows, agent configs unchanged. Dirty tree: refused. Existing skill file kept; `--force` replaces it. `igarape update` on the result refuses and mentions `adopt`. `copier.yml` option has a scenario in `tests/test_template.py`. |
 | 2 | ADR scaffolding, `--owner` | New ADR number is max(existing)+1 in the repository's ADR directory; no second ADR directory. Existing ADRs unchanged. Without `--owner` no CODEOWNERS; with an existing CODEOWNERS nothing is modified and lines are printed. |
 | 3 | `--architecture PKG` report | Writes no file. On the layered fixture, order and violations (with line numbers) equal the known ones; on the cyclic fixture, order is proposed and cycle breakers listed; the root-`__init__` fixture reports its chain. Not importable package: clear error. |
 | 4 | `--write` | `lint-imports architecture/importlinter.toml` exits 0 on day one for each fixture (including the chain fixture); adding one forbidden import exits 1 naming importer, imported, line. ADRs are Proposed and `check` fails until they are Accepted; after accepting, `check` passes. `--layers` overrides inference. If leftover violations remain after the baseline is chosen, `--write` refuses and writes nothing. |
@@ -266,8 +280,8 @@ config path and ADR directory (section 3).
   until accepted, report by default, `--layers`.
 - Dynamic imports (`importlib`, plugin registries) are invisible to grimp: rules are a floor.
 - Module-pair granularity (section 4) leaves a second statement in a baselined pair undetected.
-- Existing import-linter config in `pyproject.toml`: both configs may run together (each keeps its own
-  session options; import-linter builds one graph per distinct combination of root packages,
+- Existing import-linter config in `pyproject.toml`: both configs may run together (each keeps
+  its own session options; import-linter builds one graph per distinct combination of root packages,
   `include_external_packages` and `exclude_type_checking_imports`), so two rule sets exist. Adopt
   does not merge them.
 
