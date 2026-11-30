@@ -111,11 +111,12 @@ written by hand under `## [Unreleased]` are not moved by release-please (it inse
 above that heading), so before merging the release PR, move them into its entry and delete the
 heading.
 
-Repository settings this needs: **Settings → Actions → General → Allow GitHub Actions to create
-and approve pull requests**, and the `pypi` environment with the trusted publisher. Keep GitHub
-"immutable releases" off: the workflow uploads assets to the release after it is published. The release PR
-is opened with `GITHUB_TOKEN`, which starts no `pull_request` workflow; if branch protection
-requires Template CI on it, close and reopen the PR (or push to its branch) to run the checks.
+Repository settings this needs: **Settings → Actions → General → Allow GitHub Actions to create and
+approve pull requests**, and the `pypi` environment with the trusted publisher. Keep GitHub
+"immutable releases" off: the workflow uploads assets to the release after it is published. The
+release PR is opened with `GITHUB_TOKEN`, which starts no `pull_request` workflow; if branch
+protection requires Template CI on it, close and reopen the PR (or push to its branch) to run the
+checks.
 
 ## Adding a coding agent adapter
 

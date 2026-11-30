@@ -34,12 +34,14 @@ A publicação é automática a partir de uma release (veja "Releases" em `CONTR
    publicação fica no mesmo workflow porque uma release criada com `GITHUB_TOKEN` não dispara
    outros workflows. Também na mesma execução, um job atesta a procedência do sdist e do wheel
    (`actions/attest-build-provenance`) e outro anexa os arquivos e o bundle `igarape.intoto.jsonl`
-   à GitHub Release, para que se possa verificar com `gh attestation verify <arquivo> --repo spassos/igarape`.
-   Cada permissão de escrita fica no menor job possível.
+   à GitHub Release, para que se possa verificar com
+   `gh attestation verify <arquivo> --repo spassos/igarape`. Cada permissão de escrita fica no menor
+   job possível.
 3. Se o upload falhar, use **Re-run failed jobs** na execução original (reaproveita os artefatos
    `distributions` e `release-assets`, então PyPI, atestação e assets da release continuam
    idênticos); como alternativa, **Run workflow** na branch `main` monta e publica de novo a versão
-   atual, mas sem atestar nem anexar assets à release. Cada distribuição publicada precisa de uma versão inédita.
+   atual, mas sem atestar nem anexar assets à release. Cada distribuição publicada precisa de uma
+   versão inédita.
 4. Após a conclusão, confira o número da versão, o repositório de origem e os arquivos na
    [página do pacote](https://pypi.org/project/igarape/). Em uma pasta vazia,
    execute `uvx --refresh igarape new orders-api` e valide a aplicação gerada.

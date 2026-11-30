@@ -209,12 +209,14 @@ files, and commits nothing.
 1. **Portable core** — CLI, `--agent`, agent-neutral roles. ✅
 2. **Adapters** — Codex, Claude Code, GitHub Copilot and OpenCode. ✅
 3. **Images** — generated Dockerfiles built, smoke-tested and scanned in CI. ✅
-4. **Drift check** — `make agents-check` so edits to one agent's files cannot silently diverge.
+4. **Drift check** — `make agents-check` so edits to one agent's files cannot silently diverge. ✅
 5. **Evidence** — pilot comparing agents with and without the guidance, on the same tasks.
 6. **Release** — publish `igarape` on PyPI. ✅
 7. **Architecture governance** (partial) — ADRs linked to the import-linter contracts that enforce
    them, checked by a generated test, and owned through CODEOWNERS (`--owner`). Other enforcement
-   gates and a baseline-and-ratchet path for existing repositories are still open.
+   gates and a baseline-and-ratchet path for existing repositories are still open; the design for
+   adopting Igarapé in an existing repository is in
+   [`docs/design/brownfield-adoption.md`](docs/design/brownfield-adoption.md).
 
 Detailed open work lives in [`TODO.md`](TODO.md).
 
