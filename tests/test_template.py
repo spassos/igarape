@@ -137,7 +137,14 @@ def test_architecture_owners_own_the_decisions_and_their_enforcement(tmp_path: P
         if line and not line.startswith("#")
     )
     assert set(owned.values()) == {"@acme/platform @alice"}
-    assert {"/docs/adr/", "/pyproject.toml", "/AGENTS.md", "/.agents/", "/.github/workflows/"} <= owned.keys()
+    assert {
+        "/docs/adr/",
+        "/pyproject.toml",
+        "/AGENTS.md",
+        "/.agents/",
+        "/.github/workflows/",
+        "/.github/review-prompt.md",
+    } <= owned.keys()
     for path in owned:
         assert (project / path.lstrip("/")).exists(), path
 

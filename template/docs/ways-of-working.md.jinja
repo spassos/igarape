@@ -128,11 +128,12 @@ Os subagents (`.opencode/agents/`) são acionados pelas skills ou explicitamente
   CODEOWNERS em `pyproject.toml`.
 - Agentes propõem ADRs (status `Proposed`); só uma pessoa os aceita.
 {%- if architecture_owners %}
-- `.github/CODEOWNERS` atribui a {{ architecture_owners | join(', ') }} `docs/adr/`, `pyproject.toml`, `AGENTS.md`,
-  `.github/workflows/`, `.agents/`, os arquivos de configuração dos agentes selecionados e o teste acima. Para que a revisão dos donos seja obrigatória, ative em **Settings →
-  Branches** a regra de `main` *Require review from Code Owners*. Efeito colateral: como os donos também
-  cobrem `/pyproject.toml` e `/.github/workflows/`, os PRs do release-please e do Dependabot precisam da
-  revisão deles.
+- `.github/CODEOWNERS` atribui a {{ architecture_owners | join(', ') }} `docs/adr/`, `pyproject.toml`,
+  `AGENTS.md`, `.agents/`, `.github/workflows/`, `.github/review-prompt.md`, os arquivos de configuração
+  dos agentes selecionados e o teste acima. Para que a revisão dos donos seja obrigatória, ative em
+  **Settings → Branches** a regra de `main` *Require review from Code Owners*. Efeito colateral: como os
+  donos também cobrem `/pyproject.toml` e `/.github/workflows/`, os PRs do release-please e do
+  Dependabot precisam da revisão deles.
 {%- else %}
 - Para exigir revisão de donos da arquitetura nesses arquivos, gere o projeto com `--owner @org/time`
   (cria `.github/CODEOWNERS`) e ative *Require review from Code Owners* na proteção de `main`.
