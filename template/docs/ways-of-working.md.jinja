@@ -131,7 +131,7 @@ Os subagents (`.opencode/agents/`) são acionados pelas skills ou explicitamente
 {%- if architecture_owners %}
 - `.github/CODEOWNERS` atribui a {{ architecture_owners | join(', ') }} `docs/adr/`, `pyproject.toml`,
   `AGENTS.md`, `.agents/`, `.github/workflows/`, `.github/review-prompt.md`, os arquivos de configuração
-  dos agentes selecionados e o teste acima. Para que a revisão dos donos seja obrigatória, ative em
+  dos agentes selecionados, o teste acima e o `scripts/agents_check.py`. Para que a revisão dos donos seja obrigatória, ative em
   **Settings → Branches** a regra de `main` *Require review from Code Owners*. Efeito colateral: como os
   donos também cobrem `/pyproject.toml` e `/.github/workflows/`, os PRs do release-please e do
   Dependabot precisam da revisão deles.

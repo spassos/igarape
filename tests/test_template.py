@@ -144,6 +144,9 @@ def test_architecture_owners_own_the_decisions_and_their_enforcement(tmp_path: P
         "/.agents/",
         "/.github/workflows/",
         "/.github/review-prompt.md",
+        # The checks themselves: weakening them must also need the owners' review.
+        "/tests/unit/test_architecture_decisions.py",
+        "/scripts/agents_check.py",
     } <= owned.keys()
     for path in owned:
         assert (project / path.lstrip("/")).exists(), path
