@@ -201,7 +201,7 @@ def mcp_server(value: str) -> tuple[str, str]:
     return name, url
 
 
-def build_parser() -> tuple[argparse.ArgumentParser, argparse.ArgumentParser]:
+def build_parser() -> tuple[argparse.ArgumentParser, argparse.ArgumentParser, argparse.ArgumentParser]:
     parser = argparse.ArgumentParser(prog="igarape", description=__doc__)
     parser.add_argument(
         "--version", action="version", version=f"igarape {importlib.metadata.version('igarape')}"
@@ -270,7 +270,7 @@ def build_parser() -> tuple[argparse.ArgumentParser, argparse.ArgumentParser]:
         "--ref", help="upgrade the template to this Git revision (default: keep the recorded one)"
     )
     update.add_argument("--verbose", action="store_true", help="show the output of Copier and uv")
-    return parser, new
+    return parser, new, update
 
 
 def git_lines(project: Path, *command: str) -> list[str]:
@@ -357,6 +357,7 @@ def update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         f"igarape: updating {project.name} ({', '.join(f'{k}={v}' for k, v in data.items())})",
         file=sys.stderr,
     )
+    rendered = False
     try:
         with warnings.catch_warnings():
             if not args.verbose:
@@ -374,6 +375,7 @@ def update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
                     quiet=not args.verbose,
                 ),
             )
+        rendered = True
         if agents:
             remove_unselected_agent_links(project, agents)
         conflicts = git_lines(project, "diff", "--name-only", "--diff-filter=U", "--relative")
@@ -384,12 +386,19 @@ def update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
             step("Locking dependencies (uv lock)", lambda: run_tool(uv, project, args.verbose))
     except (CopierError, OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"igarape: {exc}", file=sys.stderr)
-        print(
-            "igarape: nothing was committed. To discard a partial update, run "
-            "`git reset --hard && git clean -fd` (the working tree was clean before).",
-            file=sys.stderr,
-        )
-        if "revision" in str(exc).lower():
+        if rendered:
+            print(
+                "igarape: the files were updated but nothing was committed. Fix the cause above and run "
+                "`uv lock`; to discard the update instead, run `git reset --hard && git clean -fd`.",
+                file=sys.stderr,
+            )
+        else:
+            print(
+                "igarape: nothing was committed. To discard a partial update, run "
+                "`git reset --hard && git clean -fd` (the working tree was clean before).",
+                file=sys.stderr,
+            )
+        if not rendered and "revision" in str(exc).lower():
             print(
                 "igarape: the project may have been generated from an uncommitted template revision.",
                 file=sys.stderr,
@@ -424,10 +433,10 @@ def update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
 
 
 def main() -> int:
-    root, parser = build_parser()
+    root, parser, update_parser = build_parser()
     args = root.parse_args()
     if args.command == "update":
-        return update(args, root)
+        return update(args, update_parser)
     path = args.destination.expanduser().absolute()
     slug = path.name.lower().replace("_", "-").replace(" ", "-")
     if not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", slug) or keyword.iskeyword(slug.replace("-", "_")):

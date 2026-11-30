@@ -91,7 +91,7 @@ container.py is the ONLY place that chooses adapters (composition root)
 ## Guardrails
 
 - Do not disable, skip or weaken tests, lint rules, coverage or security checks (including auth dependencies and Schemathesis checks) to get green. Fix the cause.
-- To add or remove PostgreSQL, Redis or a broker, or to change the configured agents, do not edit the generated files by hand: commit your work, run `uvx igarape update --postgres` (or `--no-postgres`, `--redis`, `--broker kafka|rabbit|none`, `--agent NAME`), resolve any `<<<<<<<` conflicts it reports, then run `make check`.
+- To add or remove PostgreSQL, Redis or a broker, or to change the configured agents, do not edit the generated files by hand: commit your work, run `uvx igarape update --postgres` (or `--no-postgres`, `--redis`, `--broker kafka|rabbit|none`, `--agent NAME`; `--agent` replaces the whole agent set, so repeat it for each agent to keep), resolve any `<<<<<<<` conflicts it reports, then run `make check`.
 - Do not add a dependency without checking it is maintained, licensed compatibly, and `make audit` stays clean.
 - Do not touch `.github/workflows/` or `scripts/deploy.sh` unless the task explicitly includes them.
 - Ask a human when requirements are ambiguous, a migration is destructive, or a public contract (API/event) changes incompatibly.
