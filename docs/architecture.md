@@ -22,7 +22,7 @@ verified. For usage, see the [README](../README.md); for contribution rules, see
 ### CLI flow
 
 `igarape new` is a thin wrapper around Copier. It derives the project slug from the directory
-name, validates it as a Python package name, validates every `--mcp NAME=URL` (HTTPS, no
+name, validates it as a Python package name, validates every `--owner` handle and every `--mcp NAME=URL` (HTTPS, no
 credentials, query or fragment, unique names) and refuses an existing destination. It renders into
 a temporary directory next to the destination and only moves the result into place once
 every step succeeded, so a failed run leaves no partial project behind.
@@ -105,6 +105,13 @@ A hexagonal FastAPI service. import-linter enforces the layer order
 `httpx`, `structlog`, and `sqlalchemy`, `redis` or `faststream` when enabled) in `domain` and
 `application`. `container.py` is the only place that chooses adapters.
 
+Each contract is named after the ADR it implements (`ADR 0002: ...`) and the ADR declares
+`**Enforced by:** import-linter`. A generated unit test fails when a contract cites no ADR, a missing
+one or one that is not `Accepted`, or when an accepted ADR enforced that way has no contract. An
+accepted ADR is superseded by a new one, never edited. With `--owner`, `.github/CODEOWNERS` assigns
+`docs/adr/`, `pyproject.toml`, `AGENTS.md` and the workflows to the architecture owners; it only blocks
+merges if the repository requires Code Owner review.
+
 ```mermaid
 flowchart TB
   subgraph EP["entrypoints/"]
@@ -155,7 +162,7 @@ flowchart LR
   EV["pull_request or<br/>push to main"] --> RENDER
   subgraph RENDER["render"]
     direction TB
-    R1["ruff check + format"] --> R2["pytest: 6 scenarios,<br/>adapters, CLI, delivery policy"]
+    R1["ruff check + format"] --> R2["pytest: 7 scenarios,<br/>adapters, CLI, delivery policy"]
     R2 --> R3["pytest -m smoke:<br/>wheel, generate, call the API"]
     R3 --> R4["zizmor on generated<br/>and own workflows"]
   end

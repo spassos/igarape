@@ -84,3 +84,14 @@ mcp_servers:
   default: {}
   help: 'Servidores MCP do projeto (objeto JSON mapeando nome para URL HTTPS, sem credenciais)'
   validator: "{% if mcp_servers is not mapping %}Use um objeto JSON{% endif %}"
+
+architecture_owners:
+  type: json
+  default: []
+  help: 'Donos da arquitetura no GitHub (lista JSON de @usuario ou @org/time); vazio = sem CODEOWNERS'
+  validator: >-
+    {% if architecture_owners is not sequence or architecture_owners is string
+    or architecture_owners | reject('string') | list
+    or (architecture_owners | map('regex_search', '^@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(/[A-Za-z0-9._-]+)?$')
+    | select | list | length) != (architecture_owners | length)
+    %}Use uma lista JSON de @usuario ou @org/time{% endif %}

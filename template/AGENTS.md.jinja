@@ -66,6 +66,12 @@ container.py is the ONLY place that chooses adapters (composition root)
 - New external dependency = new **port** (Protocol) in `application/ports.py` + adapter + in-memory fake + integration test. See `{{ skill('integrate') }}`.
 - Transport schemas (pydantic) live in `entrypoints/`; domain models are dataclasses.
 
+### Architecture decisions
+
+- Each import-linter contract in `pyproject.toml` is named `ADR NNNN: ...` after the ADR that justifies it, and an ADR enforced that way says `**Enforced by:** import-linter` (checked by `tests/unit/test_architecture_decisions.py`).
+- Never edit an Accepted ADR to change its decision: write a new ADR that supersedes it. Never change or remove a contract without the ADR that justifies it.
+- You may propose an ADR (status `Proposed`); only a human accepts it.{% if architecture_owners %} Architecture owners ({{ architecture_owners | join(', ') }}) review changes to `docs/adr/`, `pyproject.toml`, `AGENTS.md` and `.github/workflows/` through `.github/CODEOWNERS`.{% endif %}
+
 ## Conventions (full list: `docs/conventions.md`)
 
 - Clean code: small functions (complexity ≤ 8), intention-revealing names, no comments that restate code, no dead code.

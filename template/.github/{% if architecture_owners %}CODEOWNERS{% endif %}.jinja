@@ -1,0 +1,8 @@
+# Decisões de arquitetura: mudanças nestes caminhos exigem aprovação dos donos da arquitetura.
+{%- set owners = architecture_owners | join(' ') %}
+/docs/adr/ {{ owners }}
+/pyproject.toml {{ owners }}
+/tests/unit/test_architecture_decisions.py {{ owners }}
+/AGENTS.md {{ owners }}
+/.github/workflows/ {{ owners }}
+/.github/CODEOWNERS {{ owners }}

@@ -27,6 +27,12 @@ SCENARIOS = {
         "event_broker": "none",
         "mcp_servers": {"openai-docs": "https://developers.openai.com/mcp"},
     },
+    "with-owners": {
+        "use_postgres": False,
+        "use_redis": False,
+        "event_broker": "none",
+        "architecture_owners": ["@acme/platform", "@alice"],
+    },
     "full-kafka": {"use_postgres": True, "use_redis": True, "event_broker": "kafka"},
     "minimal": {"use_postgres": False, "use_redis": False, "event_broker": "none"},
     "postgres-rabbit": {"use_postgres": True, "use_redis": False, "event_broker": "rabbit"},
@@ -110,8 +116,68 @@ def test_renders_expected_layout(project: Path) -> None:
         "security_auditor": "read-only",
         "test_engineer": "workspace-write",
     }
+    owners = answers.get("architecture_owners", [])
+    assert (project / ".github/CODEOWNERS").exists() is bool(owners)
     leftovers = [p for p in project.rglob("*") if "{{" in p.name or p.suffix == ".jinja"]
     assert not leftovers
+
+
+def test_architecture_owners_own_the_decisions_and_their_enforcement(tmp_path: Path) -> None:
+    project = render(tmp_path / "svc", SCENARIOS["with-owners"])
+    owned = dict(
+        line.split(maxsplit=1)
+        for line in (project / ".github/CODEOWNERS").read_text().splitlines()
+        if line and not line.startswith("#")
+    )
+    assert set(owned.values()) == {"@acme/platform @alice"}
+    assert {"/docs/adr/", "/pyproject.toml", "/AGENTS.md", "/.github/workflows/"} <= owned.keys()
+    for path in owned:
+        assert (project / path.lstrip("/")).exists(), path
+
+
+def governance_failures(project: Path) -> str:
+    """Run only the generated governance test, outside the project's environment."""
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "--noconftest", "-c", os.devnull, "--rootdir", str(project)]
+        + [str(project / "tests/unit/test_architecture_decisions.py")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.stdout if result.returncode else ""
+
+
+@pytest.mark.parametrize(
+    ("file", "old", "new", "expected"),
+    [
+        (None, None, None, ""),
+        ("pyproject.toml", "ADR 0002: domain", "domain", "cites no ADR"),
+        ("pyproject.toml", "ADR 0002: domain", "ADR 0042: domain", "missing ADR"),
+        (
+            "docs/adr/0002-stack-and-architecture.md",
+            "Status:** Accepted",
+            "Status:** Superseded por 0005",
+            "Superseded",
+        ),
+        ("docs/adr/0002-stack-and-architecture.md", "Status:** Accepted", "Status:** Proposed", "Proposed"),
+        ("pyproject.toml", "ADR 0002", "ADR 0003", "no contract cites it"),
+    ],
+)
+def test_contracts_and_adrs_must_stay_aligned(
+    tmp_path: Path, file: str | None, old: str | None, new: str | None, expected: str
+) -> None:
+    project = render(tmp_path / "svc", SCENARIOS["minimal"])
+    if file and old and new:
+        path = project / file
+        path.write_text(path.read_text().replace(old, new))
+    failures = governance_failures(project)
+    assert (expected in failures) if expected else not failures
+
+
+@pytest.mark.parametrize("owners", [["acme"], ["@acme/"], ["@-a"], ["@a b"], [1]])
+def test_invalid_architecture_owners_are_rejected(tmp_path: Path, owners: object) -> None:
+    with pytest.raises(ValueError, match="@usuario"):
+        render(tmp_path / "svc", {"architecture_owners": owners})
 
 
 def test_reference_spec_describes_only_chosen_integrations(project: Path) -> None:

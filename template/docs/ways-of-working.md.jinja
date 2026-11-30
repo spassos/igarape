@@ -114,6 +114,25 @@ Os subagents (`.opencode/agents/`) são acionados pelas skills ou explicitamente
 | Imagem de container | Trivy, usuário não-root, proveniência (attestation) | CI, CD |
 | Revisão | {% set reviews = [] %}{% if 'codex' in agents %}{% set _ = reviews.append('Codex review') %}{% endif %}{% if 'claude' in agents %}{% set _ = reviews.append('Claude Code review') %}{% endif %}{% if 'copilot' in agents %}{% set _ = reviews.append('Copilot code review') %}{% endif %}{% if reviews %}{{ reviews | join(', ') }} (opcional) + {% endif %}humano | PR |
 
+## Governança das decisões de arquitetura
+
+- Cada contrato do import-linter em `pyproject.toml` tem o nome `ADR NNNN: ...` e aponta para o ADR que o
+  justifica; um ADR aplicado assim declara `**Enforced by:** import-linter`. O teste
+  `tests/unit/test_architecture_decisions.py` (em `make test-unit` e no CI) falha se um contrato não cita ADR
+  ou cita um inexistente, se cita um ADR que não está `Accepted` (substituído, obsoleto ou proposto) ou se um
+  ADR aceito e aplicado pelo import-linter fica sem contrato.
+- Um ADR aceito nunca é editado para mudar a decisão: um novo ADR o substitui (o antigo passa a
+  `Superseded by NNNN`) e o contrato passa a citar o novo. Alterar ou remover um contrato exige o ADR que o justifica.
+- Agentes propõem ADRs (status `Proposed`); só uma pessoa os aceita.
+{%- if architecture_owners %}
+- `.github/CODEOWNERS` atribui a {{ architecture_owners | join(', ') }} `docs/adr/`, `pyproject.toml`, `AGENTS.md`,
+  `.github/workflows/` e o teste acima. Para que a revisão dos donos seja obrigatória, ative em **Settings →
+  Branches** a regra de `main` *Require review from Code Owners*.
+{%- else %}
+- Para exigir revisão de donos da arquitetura nesses arquivos, gere o projeto com `--owner @org/time`
+  (cria `.github/CODEOWNERS`) e ative *Require review from Code Owners* na proteção de `main`.
+{%- endif %}
+
 ## Entrega (CI/CD)
 
 1. **PR** → `ci.yml`: qualidade, testes, segurança, build/scan da imagem, título Conventional Commit.

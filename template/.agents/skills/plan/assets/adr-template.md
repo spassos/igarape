@@ -1,6 +1,7 @@
 # NNNN — <decisão>
 
 **Status:** Proposed | Accepted | Superseded by NNNN · **Data:** <AAAA-MM-DD>
+<!-- Se um contrato do import-linter aplica esta decisão, acrescente a linha `**Enforced by:** import-linter` e cite "ADR NNNN" no `name` do contrato. -->
 
 ## Contexto
 <Forças em jogo, restrições, requisitos que motivam a decisão.>

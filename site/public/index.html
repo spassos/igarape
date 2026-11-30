@@ -179,12 +179,12 @@ make dev</code></pre>
             <summary>CI checks</summary>
             <dl class="checks">
               <div><dt data-check data-claim><code>ruff check</code> + <code>ruff format --check</code></dt><dd data-claim>The CLI and tests are clean.</dd></div>
-              <div><dt data-check data-claim><code>uv run pytest</code></dt><dd data-claim>All 6 scenarios render with the expected layout</dd></div>
+              <div><dt data-check data-claim><code>uv run pytest</code></dt><dd data-claim>All 7 scenarios render with the expected layout</dd></div>
               <div><dt data-check data-claim><code>uv run pytest -m smoke</code></dt><dd data-claim>The built wheel is installed with pip in a clean virtual environment. The resulting CLI generates the default service, which starts, becomes ready and creates and reads an item over HTTP.</dd></div>
               <div><dt data-check data-claim>zizmor</dt><dd data-claim>The workflows of a project generated with all four agents, and this repository's own, have no medium+ findings.</dd></div>
               <div><dt data-check data-claim>Property-based tests (Hypothesis)</dt><dd data-claim>The CLI's external input (<code>--mcp NAME=URL</code>) only accepts credential-free HTTPS endpoints</dd></div>
               <div><dt data-check data-claim>Pinned base images</dt><dd data-claim>The generated <code>Dockerfile</code> pins both base images by digest</dd></div>
-              <div><dt data-check data-claim><code>make check</code> × 6 scenarios</dt><dd data-claim>with real PostgreSQL, Redis, Kafka and RabbitMQ in containers.</dd></div>
+              <div><dt data-check data-claim><code>make check</code> × 7 scenarios</dt><dd data-claim>with real PostgreSQL, Redis, Kafka and RabbitMQ in containers.</dd></div>
               <div><dt data-check data-claim>Generated images</dt><dd data-claim>The Dockerfile builds for the in-memory and full (Postgres + Redis + Kafka) profiles</dd></div>
             </dl>
           </details>
