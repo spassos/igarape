@@ -7,35 +7,30 @@ their advisory or CVE identifier.
 
 ## [0.4.0](https://github.com/spassos/igarape/compare/v0.3.0...v0.4.0) (2026-11-30)
 
-
 ### Added
 
-* add make agents-check to generated projects ([ee06255](https://github.com/spassos/igarape/commit/ee062554221a6a8e62e1b344367c4fc9f5f024d5))
-* **ci:** attest and upload release provenance, narrow token permissions ([cde4db1](https://github.com/spassos/igarape/commit/cde4db113e5ff444440cbcfa60e98607f4d7bb16))
-* **cli:** add igarape update to change a generated project's profile ([6cb4346](https://github.com/spassos/igarape/commit/6cb4346483538240a045822dc043b1efece6c74d))
-* govern architecture decisions with ADR-linked contracts and CODEOWNERS ([2b98562](https://github.com/spassos/igarape/commit/2b98562d54bb8baf6fcb06c964d178a181fff323))
-* supply-chain hardening, architecture governance, igarape update and agents-check ([36b6998](https://github.com/spassos/igarape/commit/36b6998c6a4eb952a034c974cbe00e313507ffdb))
-
-
-### Fixed
-
-* agents-check diff snippet, skill dir filter and unreadable roles ([1df44fc](https://github.com/spassos/igarape/commit/1df44fc16c57197e9395fd8b2e8da53bd1ff3814))
-* **ci:** address review of release provenance workflow ([b990e95](https://github.com/spassos/igarape/commit/b990e956e79004b92da48d893b6b69c1ef1aeb19))
-* **cli:** keep the template revision and report update results reliably ([e1cf7a1](https://github.com/spassos/igarape/commit/e1cf7a1c5b05e721b1509742eafd3f89c33a7fc9))
-* **cli:** refine update failure hints and restore the lock revision ([b382c92](https://github.com/spassos/igarape/commit/b382c92173bd4870b4547b4e939f3fd5fca8ce22))
-* own the review prompt in CODEOWNERS and re-wrap the ways-of-working note ([a92b407](https://github.com/spassos/igarape/commit/a92b4077e826177ab71a908e0f4f4e2a297c01a7))
-* **template:** let architecture owners review the agents-check script ([879db86](https://github.com/spassos/igarape/commit/879db865c938869b22234f1b14ca961bf63c4f42))
-* tighten ADR governance checks, owner coverage and CI scenario list ([e78ca90](https://github.com/spassos/igarape/commit/e78ca9001e211661086ca7906568dd278240018a))
-
+- `igarape update [DIR]` changes a generated project's profile (`--postgres/--no-postgres`,
+  `--redis/--no-redis`, `--broker`, `--agent`, `--mcp`) through Copier with inline conflicts, then
+  runs `uv lock`. It keeps the recorded template revision (`--ref` opts in to an upgrade), refuses a
+  dirty tree, reports changed, deleted and conflicted files, and never commits.
+  ([6cb4346](https://github.com/spassos/igarape/commit/6cb4346483538240a045822dc043b1efece6c74d))
+- Architecture governance in generated projects: import-linter contracts cite the ADR they
+  implement, and a generated test fails when a contract and the ADRs drift apart. `--owner`
+  (repeatable) generates `.github/CODEOWNERS` for ADRs, `pyproject.toml`, agent guidance, workflows
+  and both checks. New `with-owners` scenario in Template CI.
+  ([2b98562](https://github.com/spassos/igarape/commit/2b98562d54bb8baf6fcb06c964d178a181fff323))
+- `make agents-check` (part of `make check` and the generated CI) fails when the selected agents'
+  subagent roles differ or Claude Code's skill links drift from `.agents/skills`.
+  ([ee06255](https://github.com/spassos/igarape/commit/ee062554221a6a8e62e1b344367c4fc9f5f024d5))
+- The release workflow attests the wheel and sdist and attaches them with `igarape.intoto.jsonl` to
+  the GitHub release; each write permission lives in the smallest job.
+  ([cde4db1](https://github.com/spassos/igarape/commit/cde4db113e5ff444440cbcfa60e98607f4d7bb16))
+- Design spec for adopting Igarapé in existing repositories:
+  [`docs/design/brownfield-adoption.md`](docs/design/brownfield-adoption.md).
 
 ### Changed
 
-* apply review follow-ups to brownfield adoption spec ([6452718](https://github.com/spassos/igarape/commit/64527189c64e827d94cfb197e4c935debfe83b8a))
-* design spec for adopting Igarapé in existing repositories ([6ff224f](https://github.com/spassos/igarape/commit/6ff224ffe323ce713aef40b904efa8f4a412da39))
-* fix placeholder slug and tighten brownfield spec ([d9a2bc8](https://github.com/spassos/igarape/commit/d9a2bc8b49f0def64f905d757c4c73b66b667ed9))
-* mark delivered TODO items, link the brownfield adoption spec and re-wrap release docs ([2d14127](https://github.com/spassos/igarape/commit/2d141270b498cc5c75a4f57ca79e8c483dc3e608))
-* revise brownfield adoption spec after review ([1325e1d](https://github.com/spassos/igarape/commit/1325e1d0c98101b91869e51b2158a5607ae7ac65))
-* track open work in TODO.md and add architecture governance to the roadmap ([24d9aef](https://github.com/spassos/igarape/commit/24d9aef27ddb22250e4a3c428b2cdc352c1a905c))
+- Requires Copier 9.8 or newer.
 
 ## [0.3.0](https://github.com/spassos/igarape/compare/v0.2.2...v0.3.0) (2026-11-26)
 
