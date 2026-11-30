@@ -38,12 +38,15 @@ Current score: https://scorecard.dev/viewer/?uri=github.com/spassos/igarape. Sco
 show up as code scanning alerts in **Security → Code scanning** (4 open on 2026-11-30); close each
 one by fixing the check below, not by dismissing it.
 
-- [ ] Verify the 0.4.0 release: the `attest` and `release-assets` jobs upload the wheel, sdist and
-  `igarape.intoto.jsonl` to the GitHub release (`gh attestation verify <file> --repo
-  spassos/igarape`), and Token-Permissions and Signed-Releases improve on the next Scorecard run.
-- [ ] Branch-Protection: the `main` ruleset is active (pull request with squash only, conversation
-  resolution, Template CI and CodeQL checks, no force pushes or deletions, admins bypass only through
-  pull requests so release PRs, which start no CI, can merge). Confirm on the next Scorecard run.
+- [ ] Confirm on the next Scorecard run (weekly, and on every push to `main`) that these checks went
+  up and their alerts closed; each one is already done on our side:
+  - Token-Permissions and Signed-Releases: the 0.4.0 release has the wheel, sdist and
+    `igarape.intoto.jsonl` attached (verify one with `gh attestation verify <file> --repo
+    spassos/igarape`).
+  - Branch-Protection: the `main` ruleset (pull request with squash only, conversation resolution,
+    Template CI and CodeQL checks, no force pushes or deletions; admins bypass only through pull
+    requests, so release PRs, which start no CI, can merge).
+  - Fuzzing: Atheris harness `fuzz/fuzz_cli_inputs.py`, run by `fuzz.yml`.
 - [ ] Code-Review: require one approval in the same ruleset. With a single maintainer this needs a
   second reviewer (or the Copilot code review counts only as a comment, not an approval), so decide
   who reviews before turning it on.
