@@ -5,6 +5,33 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Security fixes are listed under **Security** with
 their advisory or CVE identifier.
 
+## [0.4.0](https://github.com/spassos/igarape/compare/v0.3.0...v0.4.0) (2026-11-30)
+
+### Added
+
+- `igarape update [DIR]` changes a generated project's profile (`--postgres/--no-postgres`,
+  `--redis/--no-redis`, `--broker`, `--agent`, `--mcp`) through Copier with inline conflicts, then
+  runs `uv lock`. It keeps the recorded template revision (`--ref` opts in to an upgrade), refuses a
+  dirty tree, reports changed, deleted and conflicted files, and never commits.
+  ([6cb4346](https://github.com/spassos/igarape/commit/6cb4346483538240a045822dc043b1efece6c74d))
+- Architecture governance in generated projects: import-linter contracts cite the ADR they
+  implement, and a generated test fails when a contract and the ADRs drift apart. `--owner`
+  (repeatable) generates `.github/CODEOWNERS` for ADRs, `pyproject.toml`, agent guidance, workflows
+  and both checks. New `with-owners` scenario in Template CI.
+  ([2b98562](https://github.com/spassos/igarape/commit/2b98562d54bb8baf6fcb06c964d178a181fff323))
+- `make agents-check` (part of `make check` and the generated CI) fails when the selected agents'
+  subagent roles differ or Claude Code's skill links drift from `.agents/skills`.
+  ([ee06255](https://github.com/spassos/igarape/commit/ee062554221a6a8e62e1b344367c4fc9f5f024d5))
+- The release workflow attests the wheel and sdist and attaches them with `igarape.intoto.jsonl` to
+  the GitHub release; each write permission lives in the smallest job.
+  ([cde4db1](https://github.com/spassos/igarape/commit/cde4db113e5ff444440cbcfa60e98607f4d7bb16))
+- Design spec for adopting Igarapé in existing repositories:
+  [`docs/design/brownfield-adoption.md`](docs/design/brownfield-adoption.md).
+
+### Changed
+
+- Requires Copier 9.8 or newer.
+
 ## [0.3.0](https://github.com/spassos/igarape/compare/v0.2.2...v0.3.0) (2026-11-26)
 
 
