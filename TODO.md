@@ -34,17 +34,27 @@ existing repositories.
 
 ## Supply chain and OpenSSF Scorecard
 
-Current score: https://scorecard.dev/viewer/?uri=github.com/spassos/igarape
+Current score: https://scorecard.dev/viewer/?uri=github.com/spassos/igarape. Scorecard results also
+show up as code scanning alerts in **Security → Code scanning** (4 open on 2026-11-30); close each
+one by fixing the check below, not by dismissing it.
 
-- [ ] Confirm on the next release that the `attest` and `release-assets` jobs upload the wheel, sdist
-  and `igarape.intoto.jsonl` to the GitHub release, and that Scorecard's Token-Permissions and
-  Signed-Releases checks improve.
-- [ ] Fuzzing: fuzz the CLI's input validation (for example `--mcp` parsing) if Atheris supports the
-  Python versions in use.
-- [ ] CII-Best-Practices: register for the OpenSSF Best Practices badge.
-- [ ] Branch-Protection and Code-Review: protect `main`, require reviews and allow squash merging
-  only. Squash merges also stop release-please from listing a PR twice in the CHANGELOG (once for the
-  merge commit, once for its commits).
+- [ ] Verify the 0.4.0 release: the `attest` and `release-assets` jobs upload the wheel, sdist and
+  `igarape.intoto.jsonl` to the GitHub release (`gh attestation verify <file> --repo
+  spassos/igarape`), and Token-Permissions and Signed-Releases improve on the next Scorecard run.
+- [ ] Branch-Protection: add a ruleset for `main` in **Settings → Rules → Rulesets**: require a pull
+  request, require the Template CI, CodeQL and Check site checks, block force pushes and deletions.
+  Keep release-please working (it pushes to its own branch and opens PRs, so it needs no bypass).
+- [ ] Code-Review: require one approval in the same ruleset. With a single maintainer this needs a
+  second reviewer (or the Copilot code review counts only as a comment, not an approval), so decide
+  who reviews before turning it on.
+- [ ] Squash merging only (**Settings → General → Pull Requests**): one commit per PR, and
+  release-please stops listing a PR twice in the CHANGELOG (the merge commit and its commits).
+- [ ] CII-Best-Practices: register at https://www.bestpractices.dev, answer the passing-level
+  questionnaire (most answers link to SECURITY.md, CONTRIBUTING.md and the CI) and add the badge to
+  the README.
+- [ ] Fuzzing: fuzz the CLI's input validation (`mcp_server`, `owner_handle`, the destination
+  name check) with Atheris if it supports the Python versions in use; the property tests with
+  Hypothesis already cover part of it but Scorecard only recognises fuzzers.
 - [ ] Maintained improves on its own once the repository is 90 days old (around 2027-02-23).
 
 ## Evidence and positioning
