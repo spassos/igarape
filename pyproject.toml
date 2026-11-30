@@ -31,6 +31,8 @@ dev = [
     "pyyaml>=6",
     "ruff>=0.8",
 ]
+# Not in the default sync: Atheris only ships Linux x86_64 wheels. See fuzz/fuzz_cli_inputs.py.
+fuzz = ["atheris>=3.1; sys_platform == 'linux' and platform_machine == 'x86_64'"]
 
 [tool.ruff]
 line-length = 110

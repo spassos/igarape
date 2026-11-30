@@ -201,6 +201,14 @@ def mcp_server(value: str) -> tuple[str, str]:
     return name, url
 
 
+def package_slug(name: str) -> str | None:
+    """Kebab-case project slug for a directory name, or None when it can't name a Python package."""
+    slug = name.lower().replace("_", "-").replace(" ", "-")
+    if not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", slug) or keyword.iskeyword(slug.replace("-", "_")):
+        return None
+    return slug
+
+
 def owner_handle(value: str) -> str:
     if not re.fullmatch(r"@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:/[A-Za-z0-9._-]+)?", value):
         raise argparse.ArgumentTypeError("use a GitHub user or team handle such as @alice or @acme/platform")
@@ -452,8 +460,8 @@ def main() -> int:
     if args.command == "update":
         return update(args, update_parser)
     path = args.destination.expanduser().absolute()
-    slug = path.name.lower().replace("_", "-").replace(" ", "-")
-    if not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", slug) or keyword.iskeyword(slug.replace("-", "_")):
+    slug = package_slug(path.name)
+    if slug is None:
         parser.error("choose a directory name that can be used as a Python package, e.g. orders-api")
     servers = dict(args.mcp)
     if len(servers) != len(args.mcp):

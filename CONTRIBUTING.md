@@ -27,9 +27,12 @@ about them (`DirtyLocalWarning`). Use `--ref` to render another revision.
 | `uv run pytest -m smoke` | Builds the wheel, generates the default service and calls its API over HTTP | — |
 | `uv run pytest -m slow` | Runs `make bootstrap` and `make check` inside each generated scenario | Docker for `full-kafka`, `postgres-rabbit`, `redis-only` |
 | `uv run pytest -m slow -k minimal` | One scenario only | — |
+| `mkdir -p /tmp/corpus && uv run --group fuzz python fuzz/fuzz_cli_inputs.py /tmp/corpus fuzz/seeds -max_total_time=60` | Fuzzes the CLI's `--mcp`, `--owner` and destination-name validation with Atheris (`uv run pytest` runs the same checks without Atheris) | Linux x86_64 |
 
 CI runs all of them (see [`template-ci.yml`](.github/workflows/template-ci.yml)), plus zizmor on
 the generated workflows and an image build, smoke test and Trivy scan of generated services.
+[`fuzz.yml`](.github/workflows/fuzz.yml) fuzzes the CLI input validation for 5 minutes on pull
+requests that touch the CLI or the harness, and weekly.
 
 ### Landing page
 
