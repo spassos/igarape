@@ -1,0 +1,132 @@
+{%- from 'includes/roles.jinja' import roles -%}
+"""Fail when the agents' role files{% if 'claude' in agents %} or skill links{% endif %} drift apart (``make agents-check``).
+
+Every agent must define the same roles (at least the required ones) with the same instructions,
+compared after normalising whitespace. Role descriptions and tool settings are not compared.
+"""
+
+import sys
+{%- if 'codex' in agents %}
+import tomllib
+{%- endif %}
+from collections import Counter
+from pathlib import Path
+
+ROLES = ({% for name in roles %}"{{ name }}"{{ ", " if not loop.last }}{% endfor %})
+# agent -> (directory, suffix) of its role files
+AGENTS = {
+{%- if 'claude' in agents %}
+    "claude": (".claude/agents", ".md"),
+{%- endif %}
+{%- if 'codex' in agents %}
+    "codex": (".codex/agents", ".toml"),
+{%- endif %}
+{%- if 'copilot' in agents %}
+    "copilot": (".github/agents", ".agent.md"),
+{%- endif %}
+{%- if 'opencode' in agents %}
+    "opencode": (".opencode/agents", ".md"),
+{%- endif %}
+}
+
+
+def _instructions(path: Path) -> str:
+    """Return the role's instructions with whitespace normalised."""
+    text = path.read_text()
+{%- if 'codex' in agents %}
+    if path.suffix == ".toml":
+        return " ".join(str(tomllib.loads(text)["developer_instructions"]).split())
+{%- endif %}
+    lines = text.splitlines()
+    return " ".join(" ".join(lines[lines.index("---", 1) + 1 :]).split())
+
+
+def _near(text: str, other: str) -> str:
+    at = next(
+        (i for i, (a, b) in enumerate(zip(text, other, strict=False)) if a != b),
+        min(len(text), len(other)),
+    )
+    return text[max(at - 20, 0) : at + 40]
+
+
+def check(root: Path) -> list[str]:
+    """Return every divergence found in the project at ``root``."""
+    problems: list[str] = []
+    found: dict[str, dict[str, tuple[Path, str | None]]] = {}
+    for agent, (directory, suffix) in AGENTS.items():
+        found[agent] = {}
+        for path in sorted((root / directory).glob(f"*{suffix}")):
+            role = path.name.removesuffix(suffix).replace("-", "_")
+            found[agent][role] = (path.relative_to(root), None)  # present, even if unreadable
+            try:
+                found[agent][role] = (path.relative_to(root), _instructions(path))
+            except (ValueError, KeyError) as error:
+                problems.append(f"{path.relative_to(root)}: cannot read the instructions ({error})")
+    names = set(ROLES).union(*found.values())
+    for agent, files in found.items():
+        problems += [
+            f"{AGENTS[agent][0]}: role {role} is missing" for role in sorted(names - files.keys())
+        ]
+    for role in sorted(names):
+        entries = [
+            (path, text)
+            for files in found.values()
+            if role in files
+            for path, text in [files[role]]
+            if text is not None
+        ]
+        if len(entries) < 2:
+            continue
+        reference = Counter(text for _, text in entries).most_common(1)[0][0]
+        ref_path = next(path for path, text in entries if text == reference)
+        problems += [
+            f"{path} differs from {ref_path}: '...{_near(text, reference)}...' vs "
+            f"'...{_near(reference, text)}...'"
+            for path, text in entries
+            if text != reference
+        ]
+{%- if 'claude' in agents %}
+    problems += _skill_links(root)
+{%- endif %}
+    return problems
+{%- if 'claude' in agents %}
+
+
+def _skill_links(root: Path) -> list[str]:
+    """Each ``.claude/skills/<name>`` must be a symlink to ``.agents/skills/<name>``."""
+    skills, links = root / ".agents/skills", root / ".claude/skills"
+    names = {
+        p.name
+        for d in (skills, links)
+        if d.is_dir()
+        for p in d.iterdir()
+        if not p.name.startswith(".") and (p.is_dir() or p.is_symlink())
+    }
+    problems = []
+    for name in sorted(names):
+        link, target = links / name, f"../../.agents/skills/{name}"
+        if not (skills / name).is_dir():
+            problems.append(f".claude/skills/{name} has no matching .agents/skills/{name}")
+        elif not link.is_symlink():
+            problems.append(f".claude/skills/{name} is missing or not a symlink to {target}")
+        elif link.resolve() != (skills / name).resolve():
+            problems.append(f".claude/skills/{name} points to {link.readlink()}, not to {target}")
+    return problems
+{%- endif %}
+
+
+def main() -> int:
+    """Report every problem on stderr and return the exit status."""
+    problems = check(Path(__file__).resolve().parent.parent)
+    if problems:
+        where = ", ".join(directory for directory, _ in AGENTS.values())
+        lines = [f"agents-check: {problem}" for problem in problems]
+        lines.append(f"agents-check: {len(problems)} problem(s). Align the files above ({where}).")
+        sys.stderr.write("\n".join(lines) + "\n")
+        return 1
+    sys.stdout.write("agents-check: agent files are consistent\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
