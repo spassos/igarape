@@ -447,9 +447,7 @@ def test_single_agent_project_mentions_no_other_agent(tmp_path: Path, agent: str
     leaks = [
         f"{path.relative_to(project)}: {match[0]}"
         for path in project.rglob("*")
-        if path.is_file()
-        and not path.is_symlink()
-        and path.relative_to(project) != Path("scripts/agents_check.py")  # it must know every agent
+        if path.is_file() and not path.is_symlink()
         for match in [others.search(f"{path.relative_to(project)}\n{path.read_text(errors='ignore')}")]
         if match
     ]

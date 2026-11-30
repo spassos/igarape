@@ -99,7 +99,7 @@ Os subagents (`.opencode/agents/`) são acionados pelas skills ou explicitamente
 | PEP 8 / PEP 257 / bugs comuns / complexidade | Ruff (lint + format) | pre-commit, CI |
 | Tipagem | mypy `--strict` | pre-commit, CI |
 | Arquitetura hexagonal | import-linter | pre-commit, CI |
-| Arquivos {{ 'do agente' if agents | length == 1 else 'dos agentes' }} iguais às instruções e skills compartilhadas | `make agents-check` (`scripts/agents_check.py`) | CI |
+| Papéis dos subagentes{% if 'claude' in agents %} e links de skills{% endif %} consistentes | `make agents-check` (`scripts/agents_check.py`) | CI |
 | Testes + cobertura mínima | pytest, pytest-cov, testcontainers, respx | CI |
 | Contrato HTTP = OpenAPI | Schemathesis (`tests/api/test_openapi_contract.py`) | `make test-unit`, CI |
 | Invariantes do domínio | Hypothesis | `make test-unit`, CI |

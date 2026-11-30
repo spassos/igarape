@@ -69,23 +69,39 @@ def test_fails_when_a_role_is_missing(project: Path) -> None:
     (project / ROLE_FILES["codex"]).unlink()
     result = run(project)
     assert result.returncode == 1
-    assert "codex: role file .codex/agents/architect.toml is missing" in result.stderr
+    assert ".codex/agents: role architect is missing" in result.stderr
 
 
-def test_fails_on_an_extra_role_file(project: Path) -> None:
-    (project / ".opencode/agents/intruder.md").write_text("---\n---\nx\n")
-    assert "opencode: .opencode/agents/intruder.md is not one of the roles" in run(project).stderr
+def add_role(project: Path, agents: list[str]) -> None:
+    for agent in agents:
+        source = project / ROLE_FILES[agent]
+        source.with_name(source.name.replace("architect", "extra")).write_text(source.read_text())
+
+
+def test_allows_an_extra_role_defined_for_every_agent(project: Path) -> None:
+    add_role(project, ALL)
+    assert run(project).returncode == 0
+
+
+def test_fails_when_an_extra_role_is_not_defined_for_every_agent(project: Path) -> None:
+    add_role(project, ["opencode"])
+    assert ".claude/agents: role extra is missing" in run(project).stderr
 
 
 @pytest.mark.parametrize("agent", ALL)
-def test_fails_when_one_agents_instructions_drift(project: Path, agent: str) -> None:
+def test_names_the_edited_file_when_one_agents_instructions_drift(project: Path, agent: str) -> None:
     path = project / ROLE_FILES[agent]
     path.write_text(path.read_text().replace("Do not write production code.", "Write production code."))
     result = run(project)
     assert result.returncode == 1
-    assert "role architect:" in result.stderr
-    assert "differs from" in result.stderr
-    assert "production code" in result.stderr
+    assert result.stderr.count(" differs from ") == 1
+    assert f"{ROLE_FILES[agent]} differs from " in result.stderr
+    assert "Write production code" in result.stderr
+
+
+def test_fails_on_an_unreadable_role_file(project: Path) -> None:
+    (project / ROLE_FILES["codex"]).write_text("name = 'architect'\n")
+    assert ".codex/agents/architect.toml: cannot read the instructions" in run(project).stderr
 
 
 def test_lists_every_problem_at_once(project: Path) -> None:
@@ -94,9 +110,9 @@ def test_lists_every_problem_at_once(project: Path) -> None:
     (project / ".claude/skills/review").unlink()
     (project / ".claude/skills/review").mkdir()
     stderr = run(project).stderr
-    assert "role file .codex/agents/architect.toml is missing" in stderr
-    assert ".claude/skills/plan is missing" in stderr
-    assert ".claude/skills/review is not a symlink" in stderr
+    assert ".codex/agents: role architect is missing" in stderr
+    assert ".claude/skills/plan is missing or not a symlink" in stderr
+    assert ".claude/skills/review is missing or not a symlink" in stderr
     assert "3 problem(s)" in stderr
 
 
@@ -112,12 +128,3 @@ def test_fails_when_a_skill_link_points_elsewhere(project: Path) -> None:
     link.unlink()
     link.symlink_to("../../.agents/skills/plan")
     assert ".claude/skills/ship points to ../../.agents/skills/plan" in run(project).stderr
-
-
-@pytest.mark.parametrize("agent", ALL)
-def test_fails_on_files_of_an_agent_that_was_not_selected(tmp_path: Path, agent: str) -> None:
-    project = render(tmp_path / "svc", [a for a in ALL if a != agent])
-    (project / ROLE_FILES[agent]).parent.mkdir(parents=True)
-    result = run(project)
-    assert result.returncode == 1
-    assert f"belongs to {agent}, which is not in `agents`" in result.stderr

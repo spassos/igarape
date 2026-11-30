@@ -77,7 +77,7 @@ arch: ## Enforce hexagonal layering (import-linter)
 	$(UV) lint-imports
 
 .PHONY: agents-check
-agents-check: ## Fail if an agent's files drift from AGENTS.md, the shared skills and roles
+agents-check: ## Fail if the agents' role files{% if 'claude' in agents %} or skill links{% endif %} drift apart
 	$(UV) python scripts/agents_check.py
 
 .PHONY: audit
