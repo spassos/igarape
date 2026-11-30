@@ -47,4 +47,5 @@ service ships its own `SECURITY.md` for issues in that service.
   the deploy job of `pages.yml`, from `main`, can write to GitHub Pages.
 - PyPI publishing runs only from `main`, when release-please creates a release (or by manual
   dispatch), uses trusted publishing (OIDC, no stored token) and publishes the exact artifacts that
-  first generated and tested a service.
+  first generated and tested a service. Those artifacts carry build-provenance attestations and are
+  attached to the GitHub release with the provenance bundle (`igarape.intoto.jsonl`).

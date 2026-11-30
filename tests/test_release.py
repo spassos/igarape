@@ -61,3 +61,28 @@ def test_release_publishes_to_pypi_in_the_same_run() -> None:
     assert publish["needs"] == "build" and publish["permissions"] == {"id-token": "write"}
     assert publish["environment"]["name"] == "pypi"
     assert "needs.build.result == 'success'" in publish["if"]
+
+
+def test_release_attests_and_uploads_signed_assets() -> None:
+    text = (ROOT / ".github/workflows/publish-pypi.yml").read_text()
+    jobs = yaml.load(text, Loader=yaml.BaseLoader)["jobs"]
+    attest, upload, publish = jobs["attest"], jobs["release-assets"], jobs["publish"]
+    # Writes are isolated: attestation and OIDC in one job, contents in another, OIDC for PyPI in publish.
+    assert attest["permissions"] == {"id-token": "write", "attestations": "write"}
+    assert upload["permissions"] == {"contents": "write"}
+    assert publish["permissions"] == {"id-token": "write"}
+    # Only for a release created in this run: manual dispatch re-publishes without attesting.
+    assert "needs.release.outputs.created == 'true'" in attest["if"]
+    assert upload["needs"] == ["release", "attest"] and "if" not in upload
+    assert jobs["release"]["outputs"]["tag"] == "${{ steps.release-please.outputs.tag_name }}"
+    assert "needs.release" not in publish["if"] and publish["needs"] == "build"
+    uses = [step.get("uses", "") for step in attest["steps"]]
+    (pin,) = [use for use in uses if use.startswith("actions/attest-build-provenance@")]
+    assert re.fullmatch(r"[0-9a-f]{40}", pin.split("@")[1]), pin
+    assert any("igarape.intoto.jsonl" in step.get("run", "") for step in attest["steps"])
+    (run,) = [step["run"] for step in upload["steps"] if "run" in step]
+    assert run.startswith('gh release upload "$TAG" dist/*')
+    assert upload["steps"][-1]["env"]["TAG"] == "${{ needs.release.outputs.tag }}"
+    # Every remaining write permission carries a comment saying why.
+    writes = [line for line in text.splitlines() if line.strip().endswith(": write") or ": write #" in line]
+    assert writes and all("#" in line for line in writes)

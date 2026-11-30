@@ -167,7 +167,8 @@ flowchart LR
 `main`: it keeps a release PR that bumps `pyproject.toml`, `uv.lock` and the manifest from
 Conventional Commits and adds the entry to `CHANGELOG.md`. Merging that PR creates the `vX.Y.Z` tag
 and GitHub release; the same run then builds and checks the distributions, generates a service from
-the release wheel and runs its unit tests, and publishes the same artifacts with PyPI trusted
+the release wheel and runs its unit tests, attests their build provenance and uploads them with the
+provenance bundle to the GitHub release, and publishes the same artifacts with PyPI trusted
 publishing (OIDC). Publishing stays in that workflow because a release created with `GITHUB_TOKEN`
 triggers no other workflow. A manual run on `main` rebuilds and publishes the current version.
 [`scorecard.yml`](../.github/workflows/scorecard.yml) publishes OpenSSF Scorecard results weekly
