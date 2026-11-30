@@ -14,7 +14,7 @@ verified. For usage, see the [README](../README.md); for contribution rules, see
 | [`includes/roles.jinja`](../includes/roles.jinja) | The single definition of the four subagent roles. |
 | [`includes/opencode_agent.jinja`](../includes/opencode_agent.jinja) | Macro that renders one role as an OpenCode V2 agent file. |
 | [`tests/`](../tests) | Render, smoke and slow (generated `make check`) tests. |
-| [`.github/workflows/`](../.github/workflows) | Template CI, release and PyPI publishing, CodeQL, OpenSSF Scorecard and the landing page (`pages.yml`). |
+| [`.github/workflows/`](../.github/workflows) | Template CI, release and PyPI publishing, CodeQL, OpenSSF Scorecard, Atheris fuzzing (`fuzz.yml`) and the landing page (`pages.yml`). |
 | [`site/`](../site) | The landing page on GitHub Pages, independent of the CLI: not packaged, not rendered by Copier, tested by its own `site/tests/` and deployed by `pages.yml`. See [`site/README.md`](../site/README.md). |
 
 ## How the template works

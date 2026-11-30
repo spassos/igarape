@@ -50,9 +50,6 @@ one by fixing the check below, not by dismissing it.
 - [ ] CII-Best-Practices: project [17115](https://www.bestpractices.dev/projects/17115) is registered
   and its badge is in the README; finish the passing-level questionnaire (most answers link to
   SECURITY.md, CONTRIBUTING.md and the CI).
-- [ ] Fuzzing: fuzz the CLI's input validation (`mcp_server`, `owner_handle`, the destination
-  name check) with Atheris if it supports the Python versions in use; the property tests with
-  Hypothesis already cover part of it but Scorecard only recognises fuzzers.
 - [ ] Maintained improves on its own once the repository is 90 days old (around 2027-02-23).
 
 ## Evidence and positioning
