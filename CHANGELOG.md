@@ -5,6 +5,20 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Security fixes are listed under **Security** with
 their advisory or CVE identifier.
 
+## [0.5.0](https://github.com/spassos/igarape/compare/v0.4.0...v0.5.0) (2026-12-03)
+
+
+### Added
+
+* fuzz the CLI's input validation with Atheris ([#14](https://github.com/spassos/igarape/issues/14)) ([3bf2d65](https://github.com/spassos/igarape/commit/3bf2d658ceb235f61ece10468881f86b8b4168ce))
+
+
+### Changed
+
+* add the OpenSSF Best Practices badge and record the main ruleset ([#13](https://github.com/spassos/igarape/issues/13)) ([b47156a](https://github.com/spassos/igarape/commit/b47156af330458bf256dda27ad9e03aeed61680a))
+* **todo:** record the Scorecard results and what still needs a second reviewer ([#15](https://github.com/spassos/igarape/issues/15)) ([3714f72](https://github.com/spassos/igarape/commit/3714f72f1b14ed9dcdf12dc0d4cebb0e85e7ee8c))
+* **todo:** turn the open Scorecard alerts into concrete steps ([81b08dd](https://github.com/spassos/igarape/commit/81b08dd1a2ac5bda1c275ea0050d9b9cd5d3a9ff))
+
 ## [0.4.0](https://github.com/spassos/igarape/compare/v0.3.0...v0.4.0) (2026-11-30)
 
 ### Added
