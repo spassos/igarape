@@ -35,21 +35,26 @@ existing repositories.
 ## Supply chain and OpenSSF Scorecard
 
 Current score: https://scorecard.dev/viewer/?uri=github.com/spassos/igarape. Scorecard results also
-show up as code scanning alerts in **Security → Code scanning** (4 open on 2026-11-30); close each
-one by fixing the check below, not by dismissing it.
+show up as code scanning alerts in **Security → Code scanning**; close each one by fixing the check
+below, not by dismissing it.
 
-- [ ] Confirm on the next Scorecard run (weekly, and on every push to `main`) that these checks went
-  up and their alerts closed; each one is already done on our side:
-  - Token-Permissions and Signed-Releases: the 0.4.0 release has the wheel, sdist and
-    `igarape.intoto.jsonl` attached (verify one with `gh attestation verify <file> --repo
-    spassos/igarape`).
-  - Branch-Protection: the `main` ruleset (pull request with squash only, conversation resolution,
-    Template CI and CodeQL checks, no force pushes or deletions; admins bypass only through pull
-    requests, so release PRs, which start no CI, can merge).
-  - Fuzzing: Atheris harness `fuzz/fuzz_cli_inputs.py`, run by `fuzz.yml`.
-- [ ] Code-Review: require one approval in the same ruleset. With a single maintainer this needs a
-  second reviewer (or the Copilot code review counts only as a comment, not an approval), so decide
-  who reviews before turning it on.
+The run of 2026-12-03 (scorecard-action v2.6.0, Scorecard v5.7.0) reported only three checks below
+the maximum: Branch-Protection 3, Code-Review 0 and Maintained 0. Fuzzing, Token-Permissions and
+Signed-Releases no longer appear.
+
+- [ ] Branch-Protection and Code-Review need a second reviewer. Branch-Protection went from 0 to 3
+  with the `main` ruleset (pull request with squash only, conversation resolution, Template CI and
+  CodeQL checks, no force pushes or deletions). Scorecard scores it in tiers and the next tier
+  requires at least one approval, so these remaining warnings do not raise it while there is a
+  single maintainer: no required approvers, no code owner review, no last-push approval, stale
+  reviews not dismissed, branches not required to be up to date, and the ruleset not applied to
+  administrators. When a second reviewer is available:
+  - require 1 approval, code owner review and last-push approval, and dismiss stale reviews;
+  - require branches to be up to date before merging;
+  - remove the administrators' bypass. Release PRs are opened with `GITHUB_TOKEN` and start no CI,
+    so they would block on the required checks: first switch release-please to a GitHub App token
+    so its PRs run CI.
+  The Copilot code review counts only as a comment, not an approval.
 - [ ] CII-Best-Practices: project [17115](https://www.bestpractices.dev/projects/17115) is registered
   and its badge is in the README; finish the passing-level questionnaire (most answers link to
   SECURITY.md, CONTRIBUTING.md and the CI).
