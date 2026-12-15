@@ -1,0 +1,55 @@
+"""End-to-end checks over real HTTP: health, authentication, ownership and error format.
+
+Add a test here for each new or changed route; ``make e2e`` runs them against a live service.
+"""
+
+from uuid import uuid4
+
+import httpx
+
+from tests.e2e.conftest import Bearer
+
+PROBLEM = "application/problem+json"
+
+
+def test_health_endpoints_answer(api: httpx.Client) -> None:
+    live = api.get("/health/live")
+    ready = api.get("/health/ready")
+
+    assert live.status_code == 200
+    assert live.json()["status"] == "ok"
+    assert ready.status_code == 200, ready.text
+
+
+def test_v1_routes_require_a_bearer_token(api: httpx.Client) -> None:
+    response = api.get(f"/v1/items/{uuid4()}")
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"].startswith("Bearer")
+    assert response.headers["Content-Type"].startswith(PROBLEM)
+
+
+def test_create_then_read_an_item(api: httpx.Client, bearer: Bearer) -> None:
+    alice = bearer("alice")
+    created = api.post("/v1/items", json={"name": "e2e book"}, headers=alice)
+
+    assert created.status_code == 201, created.text
+    fetched = api.get(f"/v1/items/{created.json()['id']}", headers=alice)
+    assert fetched.status_code == 200
+    assert fetched.json() == created.json()
+
+
+def test_another_owner_cannot_read_it(api: httpx.Client, bearer: Bearer) -> None:
+    created = api.post("/v1/items", json={"name": "private"}, headers=bearer("alice"))
+
+    response = api.get(f"/v1/items/{created.json()['id']}", headers=bearer("bob"))
+
+    assert response.status_code == 404
+    assert response.headers["Content-Type"].startswith(PROBLEM)
+
+
+def test_invalid_payload_is_a_problem_document(api: httpx.Client, bearer: Bearer) -> None:
+    response = api.post("/v1/items", json={"name": ""}, headers=bearer("alice"))
+
+    assert response.status_code == 422
+    assert response.headers["Content-Type"].startswith(PROBLEM)

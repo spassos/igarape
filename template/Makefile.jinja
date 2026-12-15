@@ -2,7 +2,11 @@
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
-UV := uv run --frozen
+# uv runs every Python tool here. Checked when first used, so `make help` works without it.
+UV_BIN = $(eval UV_BIN := $(if $(shell command -v uv 2>/dev/null),uv,$(error uv is not installed or not on PATH. Install it for your user (brew install uv; or curl -LsSf https://astral.sh/uv/install.sh | sh) and open a new terminal. A uv that only lives in the virtualenv igarape was installed into is not enough: new shells and coding agents do not see it)))$(UV_BIN)
+UV = $(UV_BIN) run --frozen
+# `uv run` sets UV in the environment; never export these (that would expand the check everywhere).
+unexport UV UV_BIN
 APP := {{ package_name }}.entrypoints.http.app:create_app
 # Targets always use the project's own .venv (managed by uv), even when another virtualenv is active.
 unexport VIRTUAL_ENV
@@ -18,6 +22,11 @@ define check_docker
 	@docker info >/dev/null 2>&1 || { echo "Docker is installed but not running: start Docker Desktop, or run colima start --cpu 4 --memory 6.$(1)" >&2; exit 1; }
 	@test -n "$(COMPOSE)" || { echo "Docker Compose is missing. With Homebrew (Colima): brew install docker-compose, then add \"cliPluginsExtraDirs\": [\"$$(brew --prefix 2>/dev/null || echo /opt/homebrew)/lib/docker/cli-plugins\"] to ~/.docker/config.json.$(1)" >&2; exit 1; }
 endef
+
+# BuildKit (buildx) builds the image (RUN --mount); compose up of the services alone does not need it.
+define check_buildx
+	@docker buildx version >/dev/null 2>&1 || { echo "Docker Buildx (BuildKit) is missing; the image build needs it. With Homebrew (Colima): brew install docker-buildx, then add \"cliPluginsExtraDirs\": [\"$$(brew --prefix 2>/dev/null || echo /opt/homebrew)/lib/docker/cli-plugins\"] to ~/.docker/config.json." >&2; exit 1; }
+endef
 {%- if use_postgres or use_redis or event_broker != 'none' %}
 # `make dev DOCKER=0` uses services you already run (URLs in .env) instead of compose.
 DOCKER ?= 1
@@ -32,7 +41,7 @@ help: ## List targets
 .PHONY: bootstrap
 bootstrap: ## Install dependencies into .venv and create .env with a local dev secret
 	@test -e .git || git init -q -b main
-	uv sync --all-groups
+	$(UV_BIN) sync --all-groups
 	@if [ "$$(uname)" = Darwin ]; then chflags -R nohidden .venv; fi
 	@test -e .env || { cp .env.example .env \
 		&& printf '\n# Local dev secret created by make bootstrap\n' >> .env \
@@ -82,8 +91,8 @@ agents-check: ## Fail if the agents' role files{% if 'claude' in agents %} or sk
 
 .PHONY: audit
 audit: ## Known-vulnerability scan of the locked dependency tree
-	uv lock --check
-	uv export --frozen --all-groups --no-emit-project --format requirements-txt -q \
+	$(UV_BIN) lock --check
+	$(UV_BIN) export --frozen --all-groups --no-emit-project --format requirements-txt -q \
 		| $(UV) pip-audit --strict --disable-pip --require-hashes -r /dev/stdin
 
 .PHONY: test-unit
@@ -124,6 +133,7 @@ token: ## Dev bearer token (secret created by make bootstrap): make token sub=al
 .PHONY: up
 up: ## Run the production image and its infrastructure in Docker (builds the image; slower)
 	$(call check_docker)
+	$(call check_buildx)
 	$(COMPOSE) up -d --build --wait
 
 .PHONY: down
@@ -133,7 +143,13 @@ down: ## Stop everything and drop volumes
 
 .PHONY: image
 image: ## Build the container image
+	$(call check_docker)
+	$(call check_buildx)
 	docker build --build-arg APP_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo dev) -t {{ project_slug }}:local .
+
+.PHONY: e2e
+e2e: ## End-to-end HTTP tests against a running service (make dev or make up first): make e2e [url=...]
+	E2E_URL="$(or $(url),http://127.0.0.1:8000)" $(UV) pytest tests/e2e
 
 .PHONY: smoke
 smoke: ## Verify a deployment: make smoke url=https://... version=<sha>

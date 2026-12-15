@@ -56,6 +56,7 @@ def project(all_agents: Path, tmp_path: Path) -> Path:
 def test_generated_projects_pass(tmp_path: Path, agents: list[str]) -> None:
     result = run(render(tmp_path / "svc", agents))
     assert result.returncode == 0, result.stderr
+    assert "warning" not in result.stderr
 
 
 def test_makefile_runs_it_inside_make_check(all_agents: Path) -> None:
@@ -153,3 +154,20 @@ def test_an_unreadable_role_is_not_also_reported_missing(project: Path) -> None:
     assert "cannot read the instructions" in stderr
     assert "is missing" not in stderr
     assert "1 problem(s)" in stderr
+
+
+@pytest.mark.parametrize("stray", [".codex/agents", ".github/agents", ".opencode/agents"])
+def test_warns_about_folders_of_agents_that_are_not_configured(tmp_path: Path, stray: str) -> None:
+    project = render(tmp_path / "svc", ["claude"])
+    (project / stray).mkdir(parents=True)
+
+    result = run(project)
+
+    # A warning, not a failure, and it names no agent: only the folder that is there.
+    assert result.returncode == 0, result.stderr
+    assert f"agents-check: warning: {stray} is not used by the agents configured" in result.stderr
+    assert "uvx igarape update --agent" in result.stderr
+
+
+def test_no_warning_for_the_configured_agents(all_agents: Path) -> None:
+    assert "warning" not in run(all_agents).stderr

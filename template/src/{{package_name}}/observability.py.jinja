@@ -16,8 +16,26 @@ def _add_correlation_id(_: WrappedLogger, __: str, event: EventDict) -> EventDic
     return event
 
 
+class DropQueryString(logging.Filter):
+    """Log the path without its query string in uvicorn's access log.
+
+    Query strings can carry pagination cursors, search terms and other personal data.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Rewrite the request line; always keep the record."""
+        # uvicorn logs: '%s - "%s %s HTTP/%s" %d' % (client, method, path?query, version, status)
+        if isinstance(record.args, tuple) and len(record.args) == 5:
+            client, method, target, version, status = record.args
+            record.args = (client, method, str(target).split("?", 1)[0], version, status)
+        return True
+
+
 def configure_logging(settings: Settings) -> None:
     """Configure structlog once per process."""
+    access = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, DropQueryString) for f in access.filters):
+        access.addFilter(DropQueryString())
     renderer = (
         structlog.processors.JSONRenderer()
         if settings.json_logs

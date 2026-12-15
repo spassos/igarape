@@ -5,7 +5,10 @@ description: Technical design and task breakdown for an approved spec — writes
 {% from 'includes/agents.jinja' import skill with context %}
 # Plan → plan.md (+ ADRs)
 
-1. Read the approved `spec.md`, `AGENTS.md`, `docs/conventions.md`, existing `docs/adr/` and the
+1. Check the gate: the spec's `**Status:**` must be `Approved`. If it is still `Draft`, stop, ask the
+   human to approve it (or to say what to change) and record the approval in the spec before
+   planning. Never plan on a Draft spec.
+   Read the approved `spec.md`, `AGENTS.md`, `docs/conventions.md`, existing `docs/adr/` and the
    code it touches. Spawn the `architect` subagent for an independent design when the change adds
    an integration, a data migration or a public contract.
 2. Write `docs/specs/NNN-<slug>/plan.md` from `assets/plan-template.md`:

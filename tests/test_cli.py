@@ -220,16 +220,17 @@ def test_cli_explains_an_active_virtualenv(tmp_path: Path) -> None:
         text=True,
         check=True,
     )
-    assert f"uv comes from the active virtualenv ({venv})" in result.stdout
+    assert f"WARNING: uv only exists in the active virtualenv ({venv})" in result.stdout
+    assert "brew install uv" in result.stdout
     assert "make targets use it even with this virtualenv active" in result.stdout
 
 
 def test_cli_points_to_uv_when_it_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("VIRTUAL_ENV", raising=False)
     monkeypatch.setattr(cli.shutil, "which", lambda name: None)
-    notes = cli.environment_notes(["PostgreSQL"])
-    assert notes[0].startswith("uv is not on your PATH")
-    assert "make dev DOCKER=0" in notes[1]
+    assert (cli.uv_warning() or "").startswith("uv is not on your PATH")
+    assert "astral.sh/uv/install.sh" in (cli.uv_warning() or "")
+    assert "make dev DOCKER=0" in cli.environment_notes(["PostgreSQL"])[0]
 
 
 def test_cli_without_agent_outside_a_terminal_uses_codex_and_says_so(tmp_path: Path) -> None:

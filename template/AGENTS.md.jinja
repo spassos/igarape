@@ -16,6 +16,7 @@ Read this file before every task. Details live in `docs/`; do not duplicate them
 | **Definition of Done gate** | `make check` (lint, mypy strict, import-linter, agents-check, pip-audit, full tests + coverage ≥ {{ coverage_threshold }}%) |
 | Local bearer token (local/test only) | `make token sub=alice scopes="items:read items:write"` |
 | Run API locally (long-running: start it in the background, stop it when done; tests do not need it) | `make dev`{% if use_postgres or use_redis or event_broker != 'none' %} (infrastructure in Docker, API on the host; `DOCKER=0` uses the URLs in `.env`){% else %} (in memory, without Docker){% endif %} |
+| End-to-end HTTP tests against the running API (start `make dev` first) | `make e2e` (`url=...` for another address) |
 {%- if event_broker != 'none' %}
 | Run event consumer | `make worker` |
 {%- endif %}
@@ -26,6 +27,8 @@ Read this file before every task. Details live in `docs/`; do not duplicate them
 Always use `uv` (`uv add <pkg>`, `uv add --dev <pkg>`); never `pip install`. Never edit `uv.lock` by hand.
 Run Python tools through `make` or `uv run` (`uv run pytest ...`): the project's `.venv` is the only
 environment, so do not rely on an activated virtualenv.
+If `uv`{% if use_postgres or use_redis or event_broker != 'none' %}, Docker or Docker Compose{% endif %} is missing, stop and ask the human to install it (the
+`make` error says how). Never search the disk for it, edit `PATH` or download binaries to work around it.
 
 ## Choose the workflow
 

@@ -12,7 +12,8 @@ Python {{ python_version }} · FastAPI · arquitetura hexagonal
 ## Começando
 
 {% set agent_links = {'claude': '[Claude Code](https://code.claude.com)', 'codex': '[Codex CLI](https://developers.openai.com/codex)', 'copilot': '[GitHub Copilot](https://github.com/features/copilot)', 'opencode': '[OpenCode](https://opencode.ai)'} -%}
-Pré-requisitos: [uv](https://docs.astral.sh/uv/), Git, make e {% if agents | length > 1 %}pelo menos um dos agentes{% else %}o agente{% endif %} {% for a in agents %}{{ agent_links[a] }}{% if not loop.last %}, {% endif %}{% endfor %}.
+Pré-requisitos: [uv](https://docs.astral.sh/uv/) instalado para o seu usuário (`brew install uv` ou
+`curl -LsSf https://astral.sh/uv/install.sh | sh`; um `uv` que só existe num virtualenv não basta), Git, make e {% if agents | length > 1 %}pelo menos um dos agentes{% else %}o agente{% endif %} {% for a in agents %}{{ agent_links[a] }}{% if not loop.last %}, {% endif %}{% endfor %}.
 {% if use_postgres or use_redis or event_broker != 'none' -%}
 ```bash
 make dev    # instala as dependências, cria o .env, sobe a infraestrutura e roda a API com reload
@@ -43,15 +44,23 @@ desenvolvimento, e então `make token` já funciona.
 Abra a documentação em http://localhost:8000/docs (só em `local`/`test`). Use `make test-unit`
 para feedback rápido (unit, propriedades, API, segurança e contrato OpenAPI) e `make check` para
 lint, tipos, arquitetura, consistência dos papéis dos subagentes (`make agents-check`), auditoria, testes e
-cobertura. Para instalar os hooks locais, use `make setup`. `make help` lista todos os comandos.
+cobertura. Com a API rodando (`make dev`), `make e2e` faz chamadas HTTP reais a ela (`tests/e2e/`;
+`make e2e url=...` para outro endereço, como o container do `make up`). Para instalar os hooks locais, use `make setup`. `make help` lista todos os comandos.
 
 ### Problemas comuns
 
+- **`uv: command not found` ou `make` parando com "uv is not installed".** Instale o `uv` para o seu
+  usuário (`brew install uv` ou `curl -LsSf https://astral.sh/uv/install.sh | sh`) e abra um terminal
+  novo. Um `uv` instalado com pip num virtualenv só funciona com ele ativo, e terminais novos e
+  agentes de código não o enxergam.
 {% if use_postgres or use_redis or event_broker != 'none' -%}
 - **Docker Compose ausente (comum com Colima via Homebrew).** O `make dev` avisa quando nem
   `docker compose` nem `docker-compose` funcionam. Instale com `brew install docker-compose` e
   adicione `"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]` ao
   `~/.docker/config.json` (em Mac Intel, `/usr/local/lib/docker/cli-plugins`).
+- **Docker Buildx ausente (`the --mount option requires BuildKit`).** O build da imagem (`make up`,
+  `make image`) precisa do Buildx. Com Homebrew: `brew install docker-buildx` e o mesmo
+  `cliPluginsExtraDirs` acima.
 - **Colima.** Suba com memória suficiente para a infraestrutura: `colima start --cpu 4 --memory 6`.
   Os testes de integração usam o contexto ativo do Docker (`docker context`), então funcionam com
   Colima, OrbStack ou Docker Desktop sem configurar `DOCKER_HOST`.
