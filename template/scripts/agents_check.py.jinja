@@ -115,9 +115,27 @@ def _skill_links(root: Path) -> list[str]:
 {%- endif %}
 
 
+def stray_agent_dirs(root: Path) -> list[str]:
+    """Hidden top-level folders holding ``agents/`` that no configured agent uses."""
+    used = {directory for directory, _ in AGENTS.values()}
+    return sorted(
+        f"{d.name}/agents"
+        for d in root.iterdir()
+        if d.name.startswith(".") and (d / "agents").is_dir() and f"{d.name}/agents" not in used
+    )
+
+
 def main() -> int:
     """Report every problem on stderr and return the exit status."""
-    problems = check(Path(__file__).resolve().parent.parent)
+    root = Path(__file__).resolve().parent.parent
+    for stray in stray_agent_dirs(root):
+        # A warning, not a failure: someone may be trying another agent locally.
+        sys.stderr.write(
+            f"agents-check: warning: {stray} is not used by the agents configured for this"
+            " project (.copier-answers.yml); remove it, or add that agent with"
+            " `uvx igarape update --agent ...` (repeat --agent for each agent to keep)\n"
+        )
+    problems = check(root)
     if problems:
         where = ", ".join(directory for directory, _ in AGENTS.values())
         lines = [f"agents-check: {problem}" for problem in problems]

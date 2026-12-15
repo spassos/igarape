@@ -1,11 +1,12 @@
 import json
+import logging
 from collections.abc import Iterator
 
 import pytest
 import structlog
 
 from {{ package_name }}.config import Settings
-from {{ package_name }}.observability import configure_logging
+from {{ package_name }}.observability import DropQueryString, configure_logging
 
 
 @pytest.fixture
@@ -31,3 +32,22 @@ def test_error_logs_keep_the_traceback_without_local_variables(
     event = json.loads(output)
     assert event["exception"][0]["exc_type"] == "RuntimeError"
     assert "secret-token-value" not in output
+
+
+def test_access_log_drops_query_strings() -> None:
+    configure_logging(Settings(env="test"))
+    record = logging.LogRecord(
+        "uvicorn.access",
+        logging.INFO,
+        __file__,
+        1,
+        '%s - "%s %s HTTP/%s" %d',
+        ("127.0.0.1:5000", "GET", "/v1/items?cursor=c2VjcmV0&limit=10", "1.1", 200),
+        None,
+    )
+
+    filters = logging.getLogger("uvicorn.access").filters
+    assert sum(isinstance(f, DropQueryString) for f in filters) == 1  # added once per process
+    assert DropQueryString().filter(record)
+    assert record.getMessage() == '127.0.0.1:5000 - "GET /v1/items HTTP/1.1" 200'
+    structlog.reset_defaults()

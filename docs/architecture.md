@@ -173,7 +173,7 @@ flowchart LR
   subgraph RENDER["render"]
     direction TB
     R1["ruff check + format"] --> R2["pytest: 7 scenarios,<br/>adapters, CLI, delivery policy"]
-    R2 --> R3["pytest -m smoke:<br/>wheel, generate, call the API"]
+    R2 --> R3["pytest -m smoke:<br/>wheel, generate, call the API,<br/>generated make e2e"]
     R3 --> R4["zizmor on generated<br/>and own workflows"]
   end
   RENDER --> GP["generated-project x 6<br/>make check with real Postgres,<br/>Redis, Kafka, RabbitMQ"]

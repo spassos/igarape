@@ -50,9 +50,12 @@ agent-neutral path from idea to production.
 
 ## Quick start
 
-Install Git and `make`. Docker is needed only for the optional integrations.
+Install Git, `make` and [uv](https://docs.astral.sh/uv/) for your user (`brew install uv` or
+`curl -LsSf https://astral.sh/uv/install.sh | sh`), even if you install igarape with pip: every
+`make` target, new terminals and coding agents need `uv` on the PATH. Docker is needed only for
+the optional integrations.
 
-With [uv](https://docs.astral.sh/uv/):
+With uv:
 
 ```bash
 uvx igarape new orders-api
@@ -66,8 +69,7 @@ For pip, activate a virtual environment with Python 3.12 or newer.
 python -m pip install --upgrade igarape
 ```
 
-If your installed version is `0.2.0`, install `uv` separately with
-`python -m pip install uv` in the same environment. Then generate the service:
+Then generate the service:
 
 ```bash
 igarape new orders-api
@@ -80,8 +82,7 @@ Then enter `orders-api` and run `make dev`. The in-memory API listens on
 own `.venv`, creates `.env` with a local dev secret (so `make token` works) and runs the API with
 reload. With `--postgres`, `--redis` or `--broker` it starts only those services in Docker and
 runs the API on your machine; `make dev DOCKER=0` uses services you already run. The pip virtual
-environment stays separate: keep it active when you run `make`, because `uv` comes from it, and
-the project's tools never run in it. `igarape new` prints these next steps for the chosen profile.
+environment stays separate: the project's tools never run in it. `igarape new` prints these next steps for the chosen profile.
 
 Use `--agent` to choose your coding agent (repeatable); only its files are generated. Without it,
 `igarape new` asks at a terminal and configures Codex otherwise.
@@ -159,7 +160,7 @@ are configured in the repository settings.
 |---|---|
 | `ruff check` + `ruff format --check` | The CLI and tests are clean. |
 | `uv run pytest` | All 7 scenarios render with the expected layout; every agent adapter renders the shared roles with the right permissions; the CLI rejects invalid input without touching the destination; the CD, release, deploy and rollback policy behaves as documented; release-please bumps `pyproject.toml` and `uv.lock` together, here and in generated services. |
-| `uv run pytest -m smoke` | The built wheel is installed with pip in a clean virtual environment. The resulting CLI generates the default service, which starts, becomes ready and creates and reads an item over HTTP. |
+| `uv run pytest -m smoke` | The built wheel is installed with pip in a clean virtual environment. The resulting CLI generates the default service, which starts, becomes ready and creates and reads an item over HTTP; its generated `make e2e` suite passes against the running API. |
 | zizmor | The workflows of a project generated with all four agents, and this repository's own, have no medium+ findings. |
 | Property-based tests (Hypothesis) | The CLI's external input (`--mcp NAME=URL`) only accepts credential-free HTTPS endpoints, and nothing it accepts can break out of the generated TOML/JSON config. |
 | Pinned base images | The generated `Dockerfile` pins both base images by digest for Python 3.12, 3.13 and 3.14. |

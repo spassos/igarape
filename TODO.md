@@ -12,6 +12,11 @@ high-level milestones; this file has the details. Remove an item when its PR mer
   testcontainers variables exported (Docker context detection, `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE`).
 - [ ] On macOS, a project inside an iCloud-synced folder (`~/Documents`): confirm `make bootstrap`
   clears the hidden flag and imports work without `UV_NO_SYNC=1` or a manual `chflags`.
+- [ ] On macOS with Colima, after the next release: a fresh project with uv installed only for the
+  user, `make up` without Buildx (expect the install hint), `make e2e` against `make dev` and
+  `make up`, and an agent session that never edits `PATH`.
+- [ ] Claude Code on macOS did not list the generated `ship` skill (the other skills loaded and the
+  link renders correctly). Check `/skills` in that session for a name clash with a plugin skill.
 
 ## Architecture governance
 
@@ -31,6 +36,10 @@ existing repositories.
   `igarape new --owner` sets them).
 - [ ] Event consumers: a dead-letter topic's maximum message size must be at least the source
   topic's, because the rejection header makes the message larger (found in the customers example).
+- [ ] `discovery`: decide whether a PRD can be approved with open questions (❓) or the skill must
+  close them first.
+- [ ] Running `uv run ...` directly with another virtualenv active prints uv's `VIRTUAL_ENV ... does
+  not match` warning; `make` hides it. Decide whether AGENTS.md should prefer `make` targets only.
 
 ## Supply chain and OpenSSF Scorecard
 

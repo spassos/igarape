@@ -102,21 +102,27 @@ def services(answers: dict[str, object]) -> list[str]:
     return chosen + ([broker] if broker else [])
 
 
-def environment_notes(infra: list[str]) -> list[str]:
-    """Explain how the generated project's tooling relates to the environment igarape runs in."""
-    notes = []
+INSTALL_UV = "`brew install uv` or `curl -LsSf https://astral.sh/uv/install.sh | sh`"
+
+
+def uv_warning() -> str | None:
+    """Warn when new terminals and coding agents will not find uv, which every make target needs."""
     uv = shutil.which("uv")
     active = os.environ.get("VIRTUAL_ENV")
     if uv is None:
-        notes.append(
-            "uv is not on your PATH and the make targets need it: install it with "
-            "`python -m pip install uv` or see https://docs.astral.sh/uv/."
+        return f"uv is not on your PATH and every make target needs it. Install it: {INSTALL_UV}."
+    if active and Path(uv).absolute().is_relative_to(Path(active).absolute()):
+        return (
+            f"uv only exists in the active virtualenv ({active}). New terminals and coding agents "
+            f"will not find it and make will stop. Install it for your user: {INSTALL_UV}."
         )
-    elif active and Path(uv).absolute().is_relative_to(Path(active).absolute()):
-        notes.append(
-            f"uv comes from the active virtualenv ({active}): keep it active when you run make, "
-            "or install uv for your user (`pipx install uv`)."
-        )
+    return None
+
+
+def environment_notes(infra: list[str]) -> list[str]:
+    """Explain how the generated project's tooling relates to the environment igarape runs in."""
+    notes = []
+    active = os.environ.get("VIRTUAL_ENV")
     if active:
         notes.append(
             "The project has its own environment (.venv, created by `make dev`) and make targets use "
@@ -159,6 +165,8 @@ def summary(path: Path, answers: dict[str, object], agents: list[str]) -> str:
         + " in that directory. Agents read AGENTS.md first.",
     ]
     lines += [f"Note: {note}" for note in environment_notes(infra)]
+    warning = uv_warning()
+    lines += ["", f"WARNING: {warning}"] if warning else []
     return "\n".join(lines)
 
 

@@ -1,0 +1,43 @@
+"""End-to-end tests: real HTTP against a running service, run by ``make e2e url=...``.
+
+Tokens are signed with the service's local dev secret: ``APP_AUTH_DEV_SECRET`` in ``.env`` (created
+by ``make bootstrap``) or ``E2E_AUTH_SECRET``. Without one, only the tests that need no token run;
+services that verify provider tokens (staging, production) get the token-free checks only.
+"""
+
+import os
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from uuid import uuid4
+
+import httpx
+import pytest
+
+from {{ package_name }}.config import Settings
+from tests.tokens import DEFAULT_SCOPES, claims, sign_hs256
+
+ROOT = Path(__file__).parents[2]
+Bearer = Callable[[str], dict[str, str]]
+
+
+@pytest.fixture(scope="session")
+def api() -> Iterator[httpx.Client]:
+    with httpx.Client(base_url=os.environ["E2E_URL"], timeout=10) as client:
+        yield client
+
+
+@pytest.fixture(scope="session")
+def bearer() -> Bearer:
+    """Headers for a fresh owner per name (``bearer("alice")``), unique to this run."""
+    # The root conftest turns .env off for unit tests; e2e needs the running service's secret.
+    local = Settings(_env_file=ROOT / ".env").auth_dev_secret
+    secret = os.environ.get("E2E_AUTH_SECRET") or (local.get_secret_value() if local else None)
+    if not secret:
+        pytest.skip("no dev secret: run make bootstrap (creates .env) or set E2E_AUTH_SECRET")
+    run = uuid4().hex[:8]
+
+    def headers(name: str) -> dict[str, str]:
+        payload = claims(f"e2e-{name}-{run}", DEFAULT_SCOPES)  # the dev issuer and audience
+        return {"Authorization": f"Bearer {sign_hs256(payload, secret)}"}
+
+    return headers

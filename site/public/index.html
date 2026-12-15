@@ -138,7 +138,7 @@
       <div class="wrap setup-grid">
         <div class="setup-copy">
           <h2 id="quick-start-title">Run your first service</h2>
-          <p data-claim>Install Git and <code>make</code>. Docker is needed only for the optional integrations.</p>
+          <p data-claim>Install Git, <code>make</code> and <code>uv</code> for your user (<code>brew install uv</code> or <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code>), even if you install igarape with pip: every <code>make</code> target, new terminals and coding agents need <code>uv</code> on the PATH. Docker is needed only for the optional integrations.</p>
           <p data-claim>The in-memory API listens on <code>http://127.0.0.1:8000</code>.</p>
           <p data-claim>Use <code>--agent</code> to choose your coding agent (repeatable); only its files are generated.</p>
           <p data-claim>Then open the directory with your coding agent. It reads <code>AGENTS.md</code> first.</p>
@@ -155,7 +155,7 @@ make dev</code></pre>
             <h3 id="pip-title">With pip</h3>
             <p data-claim>For pip, activate a virtual environment with Python 3.12 or newer.</p>
             <pre class="code"><code data-pip-start>python -m pip install --upgrade igarape</code></pre>
-            <p data-claim>If your installed version is <code>0.2.0</code>, install <code>uv</code> separately with <code>python -m pip install uv</code> in the same environment. Then generate the service:</p>
+            <p data-claim>Then generate the service:</p>
             <pre class="code"><code data-pip-scaffold>igarape new orders-api</code></pre>
             <p data-claim>Then enter <code>orders-api</code> and run <code>make dev</code>.</p>
           </section>
@@ -180,7 +180,7 @@ make dev</code></pre>
             <dl class="checks">
               <div><dt data-check data-claim><code>ruff check</code> + <code>ruff format --check</code></dt><dd data-claim>The CLI and tests are clean.</dd></div>
               <div><dt data-check data-claim><code>uv run pytest</code></dt><dd data-claim>All 7 scenarios render with the expected layout</dd></div>
-              <div><dt data-check data-claim><code>uv run pytest -m smoke</code></dt><dd data-claim>The built wheel is installed with pip in a clean virtual environment. The resulting CLI generates the default service, which starts, becomes ready and creates and reads an item over HTTP.</dd></div>
+              <div><dt data-check data-claim><code>uv run pytest -m smoke</code></dt><dd data-claim>The built wheel is installed with pip in a clean virtual environment. The resulting CLI generates the default service, which starts, becomes ready and creates and reads an item over HTTP; its generated <code>make e2e</code> suite passes against the running API.</dd></div>
               <div><dt data-check data-claim>zizmor</dt><dd data-claim>The workflows of a project generated with all four agents, and this repository's own, have no medium+ findings.</dd></div>
               <div><dt data-check data-claim>Property-based tests (Hypothesis)</dt><dd data-claim>The CLI's external input (<code>--mcp NAME=URL</code>) only accepts credential-free HTTPS endpoints</dd></div>
               <div><dt data-check data-claim>Pinned base images</dt><dd data-claim>The generated <code>Dockerfile</code> pins both base images by digest</dd></div>

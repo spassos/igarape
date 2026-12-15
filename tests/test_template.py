@@ -348,7 +348,7 @@ def test_make_infra_explains_what_docker_is_missing(
         [make, "infra"],
         check=False,
         cwd=project,
-        env=fake_tools(tmp_path / "bin", **tools),
+        env=fake_tools(tmp_path / "bin", uv="exit 0", **tools),
         capture_output=True,
         text=True,
     )
@@ -363,11 +363,41 @@ def test_make_infra_falls_back_to_standalone_docker_compose(tmp_path: Path) -> N
     assert make is not None
     env = fake_tools(
         tmp_path / "bin",
+        uv="exit 0",
         docker='[ "$1" = compose ] && exit 125; exit 0',
         docker_compose='echo "standalone $*"',
     )
     result = subprocess.run([make, "infra"], cwd=project, env=env, capture_output=True, text=True, check=True)
     assert "standalone up -d --wait postgres broker" in result.stdout
+
+
+@pytest.mark.parametrize("target", ["image", "up"])
+def test_image_build_explains_missing_buildx(tmp_path: Path, target: str) -> None:
+    # Colima with the Homebrew Docker CLI has Compose but not Buildx, which RUN --mount needs.
+    project = render(tmp_path / "svc", SCENARIOS["postgres-rabbit"])
+    env = fake_tools(tmp_path / "bin", uv="exit 0", docker='[ "$1" = buildx ] && exit 1; exit 0')
+    make = shutil.which("make")
+    assert make is not None
+    result = subprocess.run([make, target], cwd=project, env=env, capture_output=True, text=True, check=False)
+    assert result.returncode != 0
+    assert "brew install docker-buildx" in result.stderr
+    # Starting only the services (make dev) does not build an image, so it does not need Buildx.
+    assert "docker buildx" not in make_dry_run(project, "infra")
+
+
+def test_make_explains_a_missing_uv(tmp_path: Path) -> None:
+    project = render(tmp_path / "svc", SCENARIOS["minimal"])
+    env = fake_tools(tmp_path / "bin")
+    env["PATH"] += os.pathsep + os.defpath
+    make = shutil.which("make")
+    assert make is not None
+    assert (
+        subprocess.run([make, "help"], cwd=project, env=env, capture_output=True, check=False).returncode == 0
+    )
+    result = subprocess.run([make, "lint"], cwd=project, env=env, capture_output=True, text=True, check=False)
+    assert result.returncode != 0
+    assert "uv is not installed or not on PATH" in result.stderr
+    assert "brew install uv" in result.stderr
 
 
 def test_project_imports_from_src_without_its_pth_file(project: Path) -> None:
@@ -542,6 +572,17 @@ def test_default_scaffold_runs_without_docker(tmp_path: Path) -> None:
             with pytest.raises(HTTPError) as anonymous:
                 request_json(f"{url}/v1/items/{item['id']}")
             assert anonymous.value.code == 401
+            # The generated end-to-end suite passes against the same running API.
+            e2e = subprocess.run(
+                ["make", "e2e", f"url={url}"],
+                cwd=project,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert e2e.returncode == 0, e2e.stdout + e2e.stderr
+            assert "5 passed" in e2e.stdout
         except Exception:
             print(log.read_text())
             raise
